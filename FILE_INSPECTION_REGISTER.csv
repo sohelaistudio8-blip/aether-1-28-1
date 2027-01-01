@@ -1,0 +1,360 @@
+﻿path,status,evidence_or_limitation
+.gitignore,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+AETHER_CAPABILITY_GAPS.md,INSPECTED,Evidence-based gap register for the remembered user requirements.
+AETHER_TEST_LOGS_PASS3.txt,TESTED,Contains current pass-3 test output; service suites completed; standalone Kotlin smoke and ImageGen stub compile separately passed.
+AETHER_USER_REQUIREMENTS.md,INSPECTED,Recovered user requirements from prior project context and checked each against v1.27 source.
+BUG_REGISTER.md,INSPECTED,Evidence-based source findings and blockers.
+CHANGELOG_ENGINEERING.md,INSPECTED,Engineering modification log.
+CROSS_PLATFORM_COMPATIBILITY.md,INSPECTED,"Capability status, not a claim of implementation."
+ENGINEERING_STATUS.md,INSPECTED,Cumulative engineering status.
+FILE-LIST.txt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+FILE_INSPECTION_REGISTER.csv,INSPECTED,Enumerates every delivered file and records evidence/inspection status.
+FILE_INSPECTION_REGISTER.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+PRIVACY.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+REPAIR_REPORT.md,INSPECTED,This pass report; includes exact execution blockers and evidence.
+SOURCE_CHANGE_MAP.md,INSPECTED,Maps actual source paths edited in this pass.
+STORE_LISTING.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+TEST_CHECKLIST.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+TEST_RESULTS.md,INSPECTED,Command/result record.
+aether-backend/.dev.vars.example,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-backend/.env.example,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-backend/.gitignore,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-backend/README.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-backend/package-lock.json,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-backend/package.json,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-backend/src/index.js,TESTED,"Inspected backend auth, request bounds, model allowlist and WebSocket relay; 24 Worker tests passed."
+aether-backend/test/worker.test.js,TESTED,24 automated Worker tests passed.
+aether-backend/wrangler.toml,INSPECTED,Inspected configured server-side model allowlist.
+aether-logo.jpg,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/.dockerignore,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/.env.example,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/.gitignore,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/Dockerfile,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/README.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/app/__init__.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/app/audio.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/app/cache.py,TESTED,"Inspected digest-key validation, symlink handling, locked reads and atomic cache writes; reliability tests passed."
+aether-voice-server/app/config.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/app/engines.py,TESTED,Inspected semaphore/thread timeout and fallback; model-independent reliability test passed.
+aether-voice-server/app/main.py,TESTED,"Inspected API auth, request bounds, queue caps, cache/fallback; voice suite 12 passed, 17 model-dependent skipped."
+aether-voice-server/app/models_registry.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/app/queue.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/app/security.py,TESTED,Inspected bounded client rate-limit state; reliability tests passed.
+aether-voice-server/app/store.py,TESTED,"Inspected queue limits, workspace symlink checks and atomic file writes; reliability tests passed."
+aether-voice-server/docker-compose.yml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/docs/RESEARCH-AND-LIMITS.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/requirements.txt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/samples/benchmark.json,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/samples/bn_indic_female.wav,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/samples/bn_indic_male.wav,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/samples/bn_piper_female.wav,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/samples/en_kokoro_female.wav,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/samples/en_piper_female.wav,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/scripts/benchmark.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/scripts/download_models.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+aether-voice-server/tests/test_server.py,INSPECTED,17 real-model integration tests are skipped because model bundle absent.
+aether-voice-server/tests/test_unit_reliability.py,TESTED,12 model-independent reliability/security tests passed.
+app/build.gradle,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/proguard-rules.pro,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/AndroidManifest.xml,INSPECTED,"Reviewed declared permissions, exported components and optional hardware features."
+app/src/main/java/com/yasin/assistant/AppViewModel.kt,INSPECTED,Reviewed photo edit selection/approval warning/cancel/save/Stop path and image-save false-success fix; entire file not exhaustively inspected.
+app/src/main/java/com/yasin/assistant/MainActivity.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/TakePhotoActivity.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/brain/BrainModels.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/brain/BrainOrchestrator.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/brain/BrainRuntime.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/brain/KeyRotator.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/brain/NetBrainExecutor.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/brain/ProviderHealth.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/brain/SseAccumulator.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/core/ActionGuard.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/core/Claims.kt,INSPECTED,Reviewed claim detection and evidence-gated success; included in standalone Kotlin smoke test.
+app/src/main/java/com/yasin/assistant/core/DeviceMonitor.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/core/ExcuseGuard.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/core/OfflineCommands.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/ActionLog.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/Agent.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/AgentActivityStore.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/Backup.kt,INSPECTED,Reviewed backup/restore atomicity and rollback.
+app/src/main/java/com/yasin/assistant/data/BackupTables.kt,INSPECTED,Reviewed backup record validation and relational integrity.
+app/src/main/java/com/yasin/assistant/data/CallStore.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/Client.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/DailyLog.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/DeviceProfile.kt,INSPECTED,"Added Google Photos, Files and Gallery to device capability inventory; no device scan executed."
+app/src/main/java/com/yasin/assistant/data/ErrorLog.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/Prefs.kt,INSPECTED,"Reviewed dual-voice identity settings and corrected stale current-code comments: male default is Subhajit, not Sawyer."
+app/src/main/java/com/yasin/assistant/data/Providers.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/ReminderIds.kt,TESTED,"New collision-resistant reminder ID allocation; 10,000-ID uniqueness smoke passed."
+app/src/main/java/com/yasin/assistant/data/ReminderLog.kt,INSPECTED,Reviewed atomic reminder persistence.
+app/src/main/java/com/yasin/assistant/data/WorkspaceStore.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/automation/AutomationScheduler.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/automation/TikTokManager.kt,INSPECTED,Reviewed coroutine-based delay/cancellation changes.
+app/src/main/java/com/yasin/assistant/data/automation/Workflow.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/automation/WorkflowWorker.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/history/HistoryDb.kt,INSPECTED,Reviewed transactional chat+message persistence.
+app/src/main/java/com/yasin/assistant/data/memory/MemoryEntity.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/memory/MemoryJson.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/data/memory/MemoryRepo.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/design/DesignConfig.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/design/DesignStore.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/eye/AppIconIndex.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/eye/ScreenApps.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/AiRouter.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/AutoReplyHandler.kt,INSPECTED,"Reviewed background messaging path; drafts only, no auto-send."
+app/src/main/java/com/yasin/assistant/net/EdgeTts.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/ImageGen.kt,TESTED,"Compiled with kotlinc against minimal Android/JSON stubs; bounded network, free-only text-to-image, explicit Gemini 3.1 image edit; live API not tested."
+app/src/main/java/com/yasin/assistant/net/LlmClient.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/OmniDesk.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/Research.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/SelfHostedVoice.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/TelegramClient.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/TtsCodec.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/TtsPlayback.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/VoiceEngine.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/net/VoicePlayer.kt,INSPECTED,Reviewed playback lifecycle and audio focus handling; device test blocked.
+app/src/main/java/com/yasin/assistant/orchestrator/AgentCore.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/AgentAlarmReceiver.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/AssistantAccessibilityService.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/BootReceiver.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/ConfirmBubble.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/DailyReportReceiver.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/EdgeGlowService.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/IncomingCallReceiver.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/LiveCallService.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/MessageListenerService.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/OverlayService.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/PlaybookAlarmReceiver.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/PlaybookScheduler.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/PlaybookWorker.kt,INSPECTED,Reviewed scheduled call confirmation path.
+app/src/main/java/com/yasin/assistant/service/ProactiveReceiver.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/ReminderReceiver.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/ScheduleAlarms.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/TaskForegroundService.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/service/WakeService.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/tools/DeviceControl.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/tools/OfflineExecutor.kt,INSPECTED,Reviewed direct offline call approval and side effects.
+app/src/main/java/com/yasin/assistant/tools/PhoneTaskRunner.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/tools/ToolExecutor.kt,INSPECTED,"Reviewed tool authorization, call route, false-success and URL handling."
+app/src/main/java/com/yasin/assistant/tools/Tools.kt,INSPECTED,Updated open_app tool description with Drive/Photos/Files names.
+app/src/main/java/com/yasin/assistant/tools/UniversalAutomator.kt,INSPECTED,"Added Google Drive, Google Photos, Photos aliases to existing package resolver; app UI navigation still needs device testing."
+app/src/main/java/com/yasin/assistant/ui/AgentsScreen.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/ApiKeyDialog.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/BrainPanelScreen.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/CallVisual.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/Centers.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/ChatScreen.kt,INSPECTED,Reviewed edit picker and attachment UI; Stop enabled while videoBusy/photo editing; Android UI compile not tested.
+app/src/main/java/com/yasin/assistant/ui/ConfirmOverlay.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/DesignHome.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/DesignStudioScreen.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/Extra.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/HomeScreen.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/Languages.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/LiveCallScreen.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/Localized.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/LocalizedMore.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/Logo.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/OnboardingScreen.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/Orb.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/SettingsScreen.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/Texts.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/Theme.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/Translations.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/VirtualComputerScreen.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/VoiceDiagnosticScreen.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/ui/VoicePicker.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/AccessibilityReadiness.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/AppPlaybooks.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/AppVision.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/ApprovalBinding.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/CallFlow.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/ChatListMatcher.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/Checks.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/ContactMatch.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/ContactName.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/DocReader.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/EdgeTtsCodec.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/FlowPolicy.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/IntentRouter.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/LessonRules.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/LiveFlow.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/Markdown.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/MissedSchedule.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/ModelErrors.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/NodeFinder.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/OemKeepAlive.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/PermGuide.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/PhoneTask.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/PhotoEditPolicy.kt,TESTED,Pure Kotlin validation policy; kotlinc smoke test passed 5 boundary checks.
+app/src/main/java/com/yasin/assistant/util/PlaybookRules.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/RunControl.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/ScreenEye.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/ScreenText.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/SearchField.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/SendControl.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/SpeechChunks.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/TikTokWindow.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VideoAnalyzer.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoiceAudioSession.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoiceCache.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoiceDesign.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoiceDiagnostics.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoiceIdentity.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoiceKeys.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoiceLog.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoicePipeline.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoicePolicy.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoicePrint.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoiceRecorder.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/VoiceVad.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/YouTubeAd.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/YouTubeCheck.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/YouTubeGuard.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/util/YouTubeSearch.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/voice/GeminiLiveClient.kt,INSPECTED,Reviewed TLS/WebSocket handshake and frame handling; Android test blocked.
+app/src/main/java/com/yasin/assistant/voice/GeminiLiveProtocol.kt,INSPECTED,Reviewed configured Live models and setup protocol.
+app/src/main/java/com/yasin/assistant/voice/GeminiTtsApi.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/voice/LiveCallEngine.kt,INSPECTED,"Reviewed session start/stop, relay/broker paths and playback drain lifecycle; Android runtime test blocked."
+app/src/main/java/com/yasin/assistant/voice/LiveTokenBroker.kt,INSPECTED,"Reviewed token transport, redirects, host allowlist and bounds."
+app/src/main/java/com/yasin/assistant/voice/PcmStreamPlayer.kt,INSPECTED,"Reviewed bounded queue, playback-head drain, partial writes, timeout, generation invalidation and release handling; Android runtime test blocked."
+app/src/main/java/com/yasin/assistant/voice/PlaybackHeadClock.kt,TESTED,Unsigned AudioTrack head wrap calculation; smoke test passed.
+app/src/main/java/com/yasin/assistant/voice/StreamingTts.kt,INSPECTED,Reviewed stream completion/fallback interaction; device test blocked.
+app/src/main/java/com/yasin/assistant/voice/VoiceErrors.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/voice/VoiceProviderManager.kt,INSPECTED,Reviewed provider fallback and playback completion path.
+app/src/main/java/com/yasin/assistant/voice/VoiceState.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/java/com/yasin/assistant/voice/WsFrame.kt,TESTED,WebSocket framing/validation code; standalone Kotlin smoke passed.
+app/src/main/res/drawable-hdpi/ic_launcher_foreground.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/drawable-mdpi/ic_launcher_foreground.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/drawable-xhdpi/ic_launcher_foreground.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/drawable-xxhdpi/ic_launcher_foreground.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/drawable-xxhdpi/ic_logo.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/drawable/ic_attach.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/drawable/ic_mic.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/drawable/ic_stat.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-hdpi/ic_launcher.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-hdpi/ic_launcher_round.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-mdpi/ic_launcher.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-mdpi/ic_launcher_round.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-xhdpi/ic_launcher.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-xxhdpi/ic_launcher.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/values-bn/strings.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/values/strings.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/values/themes.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/xml/accessibility_service_config.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/xml/file_paths.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/main/res/xml/network_security_config.xml,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/brain/MultiBrainTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/core/ActionGuardTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/core/DeviceMonitorTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/core/ExcuseGuardTest1194.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/data/BackupTablesTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/data/automation/WorkflowEvalTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/data/memory/MemoryJsonTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/eye/Eyes1230Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/net/ResearchTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/net/TtsCodecTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/net/Voice1230Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/omnidesk/OmniDeskTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/orchestrator/Jarvis1240Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1200Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1201Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1205Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1206Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1207Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1208Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1209Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1250Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1260Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1270Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Aether1271Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/Call1240Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/ContactMatchTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/ContactMatchTest119.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/ContactNameTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/DesignStudioTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/DocReaderTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/EdgeTtsCodecTest1194.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/FlowPolicyTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/IntentRouterTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/LiveFixes11911Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/MarkdownAndClaimsTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/NodeFinderTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/PhotoEditPolicyTest.kt,INSPECTED,Four regression tests authored; Gradle/JUnit execution blocked by unavailable Gradle distribution and Android SDK.
+app/src/test/java/com/yasin/assistant/util/ReminderIdsTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/ScreenTextTest1193.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/SearchFieldTest11913.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/SelfHostedVoiceTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/SendControlTest1192.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/SendProofTest1194.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/TikTokWindowTest1193.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/VoiceDesignTest1194.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/VoiceFixes1196Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/VoiceFixes1197Test.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/VoiceKeysTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/VoicePipelineTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/VoicePolicyTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/VoiceVadTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/YouTubeCheckTest.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+app/src/test/java/com/yasin/assistant/util/YouTubeSearchTest1193.kt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+build.gradle,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/AETHER_ENGINEERING_AUDIT_2026-12-22.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/ARCHITECTURE-1.22.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/ARCHITECTURE-1.23.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/ARCHITECTURE-1.24.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/ARCHITECTURE-1.25.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.20.5.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.20.6.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.20.7.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.20.8.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.20.9.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.21.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.22.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.23.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.24.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.25.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/CHANGELOG-1.26.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/IOS_ARCHITECTURE.md,INSPECTED,Native iOS architecture specification; no Swift implementation or Xcode build claimed.
+docs/OMNIDESK-MILESTONE-1.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/OMNIDESK-MILESTONE-2.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/PLAN-1.24.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/TEST_REPORT-1.22.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/TEST_REPORT-1.23.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/TEST_REPORT-1.24.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/TEST_REPORT-1.25.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/VOICE-ENGINE-1.26.0.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/VOICE_SYSTEM_REPORT_2026-12-22.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/VOICE_SYSTEM_REPORT_2026-12-23.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/VOICE_SYSTEM_REPORT_2026-12-24.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+docs/WEB_PWA_ARCHITECTURE.md,INSPECTED,Web/PWA architecture specification; no complete web app or browser build claimed.
+gradle.properties,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+gradle/wrapper/gradle-wrapper.jar,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+gradle/wrapper/gradle-wrapper.properties,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+gradlew,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+gradlew.bat,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+icon-tools/gen_icons.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+install-guide.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/.env.example,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/Dockerfile,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/README.md,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/backend/app/__init__.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/backend/app/auth.py,TESTED,"Inspected header-only Bearer auth, HTTPS and trusted-proxy verification; OmniDesk suite passed."
+omnidesk/backend/app/browser.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/backend/app/computer.py,INSPECTED,Inspected remote computer lifecycle abstraction; deployment/runtime remains unverified.
+omnidesk/backend/app/config.py,INSPECTED,Inspected environment-backed security and resource bounds.
+omnidesk/backend/app/files.py,TESTED,Inspected workspace path isolation and symlink protections; OmniDesk suite passed.
+omnidesk/backend/app/main.py,TESTED,Inspected WebSocket auth-before-accept and service routes; OmniDesk suite passed.
+omnidesk/backend/app/store.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/backend/app/tasks.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/backend/requirements.txt,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/backend/tests/__init__.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/backend/tests/conftest.py,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.
+omnidesk/backend/tests/test_api.py,TESTED,28 OmniDesk backend tests passed.
+omnidesk/docker-compose.yml,INSPECTED,Reviewed noVNC loopback-only exposure.
+omnidesk/docker/entrypoint.sh,INSPECTED,Reviewed proxy-header trust configuration.
+settings.gradle,NOT INSPECTED,File inventoried only; implementation not semantically reviewed in this pass.

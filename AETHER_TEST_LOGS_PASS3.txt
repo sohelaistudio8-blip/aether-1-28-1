@@ -1,0 +1,179 @@
+=== Cloudflare Worker ===
+
+> aether-backend@1.0.0 test
+> node --test test/*.test.js
+
+TAP version 13
+# Subtest: GET /health is public and returns ok
+ok 1 - GET /health is public and returns ok
+  ---
+  duration_ms: 95.518798
+  type: 'test'
+  ...
+# Subtest: unknown path gives 404 and wrong method gives 405
+ok 2 - unknown path gives 404 and wrong method gives 405
+  ---
+  duration_ms: 2.719527
+  type: 'test'
+  ...
+# Subtest: status and token endpoints require the app Bearer token
+ok 3 - status and token endpoints require the app Bearer token
+  ---
+  duration_ms: 6.944154
+  type: 'test'
+  ...
+# Subtest: missing server config fails closed without leaking anything
+ok 4 - missing server config fails closed without leaking anything
+  ---
+  duration_ms: 3.763578
+  type: 'test'
+  ...
+# Subtest: service status lists config facts, never secret values
+ok 5 - service status lists config facts, never secret values
+  ---
+  duration_ms: 3.908918
+  type: 'test'
+  ...
+# Subtest: live token calls the official v1beta auth_tokens API with the documented body
+ok 6 - live token calls the official v1beta auth_tokens API with the documented body
+  ---
+  duration_ms: 47.666817
+  type: 'test'
+  ...
+# Subtest: live token defaults to the first allowed model and rejects unknown models
+ok 7 - live token defaults to the first allowed model and rejects unknown models
+  ---
+  duration_ms: 2.693589
+  type: 'test'
+  ...
+# Subtest: bad body gives 400 and an oversized body gives 413
+ok 8 - bad body gives 400 and an oversized body gives 413
+  ---
+  duration_ms: 3.597296
+  type: 'test'
+  ...
+# Subtest: token endpoint rejects extra fields, non-object JSON and oversized streamed bodies
+ok 9 - token endpoint rejects extra fields, non-object JSON and oversized streamed bodies
+  ---
+  duration_ms: 9.561948
+  type: 'test'
+  ...
+# Subtest: upstream Gemini errors map to clear codes and never echo the API key
+ok 10 - upstream Gemini errors map to clear codes and never echo the API key
+  ---
+  duration_ms: 8.979385
+  type: 'test'
+  ...
+# Subtest: upstream network failure and missing token field are handled
+ok 11 - upstream network failure and missing token field are handled
+  ---
+  duration_ms: 19.789062
+  type: 'test'
+  ...
+# Subtest: TTL vars are clamped to safe values and ALLOWED_MODELS is parsed
+ok 12 - TTL vars are clamped to safe values and ALLOWED_MODELS is parsed
+  ---
+  duration_ms: 1.11618
+  type: 'test'
+  ...
+# Subtest: safeEqual is length-safe and source contains no hardcoded secrets
+ok 13 - safeEqual is length-safe and source contains no hardcoded secrets
+  ---
+  duration_ms: 41.582188
+  type: 'test'
+  ...
+# Subtest: relay requires GET, websocket upgrade, app token and Gemini key
+ok 14 - relay requires GET, websocket upgrade, app token and Gemini key
+  ---
+  duration_ms: 9.522577
+  type: 'test'
+  ...
+# Subtest: relay rejects long-lived app tokens in query strings
+ok 15 - relay rejects long-lived app tokens in query strings
+  ---
+  duration_ms: 0.924419
+  type: 'test'
+  ...
+# Subtest: relay uses default model gemini-live-1, allows listed models, rejects others
+ok 16 - relay uses default model gemini-live-1, allows listed models, rejects others
+  ---
+  duration_ms: 12.761601
+  type: 'test'
+  ...
+# Subtest: relay rejects binary traffic before setup and closes both sockets
+ok 17 - relay rejects binary traffic before setup and closes both sockets
+  ---
+  duration_ms: 2.438743
+  type: 'test'
+  ...
+# Subtest: relay rejects a first text frame that is not setup
+ok 18 - relay rejects a first text frame that is not setup
+  ---
+  duration_ms: 0.674812
+  type: 'test'
+  ...
+# Subtest: relay sanitizes API keys and bearer tokens from WebSocket close reasons
+ok 19 - relay sanitizes API keys and bearer tokens from WebSocket close reasons
+  ---
+  duration_ms: 5.705778
+  type: 'test'
+  ...
+# Subtest: relay fails cleanly when upstream rejects or is unreachable
+ok 20 - relay fails cleanly when upstream rejects or is unreachable
+  ---
+  duration_ms: 8.395792
+  type: 'test'
+  ...
+# Subtest: relay accepts both sockets and relays setup with the selected model
+ok 21 - relay accepts both sockets and relays setup with the selected model
+  ---
+  duration_ms: 3.201367
+  type: 'test'
+  ...
+# Subtest: relay passes upstream close/error codes to the client and client close to upstream
+ok 22 - relay passes upstream close/error codes to the client and client close to upstream
+  ---
+  duration_ms: 1.9222
+  type: 'test'
+  ...
+# Subtest: relay helpers build upstream URL and safe close codes, source has no hardcoded keys
+ok 23 - relay helpers build upstream URL and safe close codes, source has no hardcoded keys
+  ---
+  duration_ms: 0.664085
+  type: 'test'
+  ...
+# Subtest: close reason is UTF-8 byte bounded
+ok 24 - close reason is UTF-8 byte bounded
+  ---
+  duration_ms: 0.64751
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 787.659161
+=== OmniDesk ===
+............................                                             [100%]
+28 passed in 6.06s
+=== Voice server ===
+sssssssssssssssss............                                            [100%]
+12 passed, 17 skipped in 0.72s
+=== Python syntax ===
+27 passed, 0 failed, total 27
+=== PhotoEditPolicy Kotlin smoke ===
+
+=== Separate completion after combined runner timeout ===
+PhotoEditPolicy smoke harness: 5 checks passed.
+ImageGen + PhotoEditPolicy Kotlin stub compile: PASS, no compile errors (only warnings from deprecated Java URL(String) constructor and intentionally minimal stubs).
+
+=== Android build ===
+NOT EXECUTED: Gradle 8.9 download previously failed with UnknownHostException for services.gradle.org; Android SDK/ADB absent.
+
+Final rerun after image decoder bound adjustment:
+- ImageGen.kt + PhotoEditPolicy.kt compiled against local minimal Android/JSON stubs: exit 0, no errors.
+- PhotoEditPolicy smoke harness: 5 checks passed.

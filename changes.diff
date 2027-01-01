@@ -1,0 +1,1424 @@
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/AETHER_1.28.1_CHANGE_REPORT.md ./AETHER_1.28.1_CHANGE_REPORT.md
+--- /mnt/data/aether-1.28-baseline/AETHER_1.28.1_CHANGE_REPORT.md	1970-01-01 00:00:00.000000000 +0000
++++ ./AETHER_1.28.1_CHANGE_REPORT.md	2027-01-01 04:09:58.405031647 +0000
+@@ -0,0 +1,82 @@
++# AETHER v1.28.1 — Change & Verification Report
++
++**Date:** 1 January 2027  
++**Input:** `aether-1.28.0-source.zip`  
++**Output source version:** `1.28.1` (`versionCode 58`)  
++**Scope actually changed:** Gemini Live reconnect/session continuity, setup gating, privacy disclosure, version acceptance assertions, Worker regression tests. This is a focused patch, not a certification of the entire project.
++
++## 1. Changes made
++
++### Gemini Live reconnect
++- Added **opt-in, default-OFF** session-resumption setup support. No session-resumption field is sent unless the user enables it.
++- Added parsing for `sessionResumptionUpdate` (camelCase and snake_case) and `goAway` events. The latest provider handle is kept in memory only and is cleared when the call ends.
++- On GoAway, the client proactively begins reconnect instead of waiting for the socket to close.
++- Reconnect first attempts the latest valid handle; it only discards that handle and attempts a fresh session when a `bad_request` provider detail explicitly mentions the session, resumption or handle. Unrelated 429, authentication and network failures stay on the ordinary retry/backoff path.
++- Added a `setupReady` gate: microphone audio, text and tool-response frames are not sent on a newly connected socket until `setupComplete` arrives. This prevents the microphone thread from racing ahead of setup during reconnect.
++- Added focused JVM test source `Aether1281Test.kt` for opt-in setup serialization, handle parsing, GoAway parsing, privacy/reconnect wiring and the setup-ready gate. **These Android/JVM tests were not executed** because Gradle could not download its distribution in this environment.
++
++### Important limitation — this is not lossless resumption
++AETHER does **not** yet implement transparent-mode client-message indexing, a retained outbound-message buffer, or replay up to `lastConsumedClientMessageIndex`. Audio frames that were in flight or missed during a disconnect can be lost. Session continuity is therefore best-effort, not seamless or lossless. The setting is off by default because enabling it allows Google to cache session prompts and model output for resumption.
++
++### Privacy corrections
++- Corrected `PRIVACY.md` and the English/Bangla Settings privacy summary to disclose that, when configured, Live Call audio and protocol frames transit the optional Cloudflare Worker relay.
++- Clarified that the Worker source forwards frames without an app-defined persistent conversation database, but this is **not** a guarantee that Cloudflare performs no operational processing or logging.
++- Documented the opt-in Google session-resumption cache and the default-off state.
++- Clarified in the Settings hint and policy that audio missed during the network interruption is not replayed.
++
++### Version and tests
++- Bumped Android app version to `1.28.1` / versionCode `58`.
++- Updated existing version acceptance tests and added the focused `Aether1281Test.kt` source.
++- Updated Cloudflare Worker test expectations for the resumable-session token constraint and relay behavior.
++- Preserved the existing Gemini TTS request path. The earlier report's assertion that the Gemini 3.8 AI Studio TTS Interactions endpoint/payload pairing was invalid was incorrect: the current AI Studio TTS documentation describes the `v1beta/interactions` endpoint and a `generation_config.speech_config` voice array. Google Cloud Gemini TTS is a separate API surface; do not conflate the two.
++
++## 2. Test results from this environment
++
++| Component | Result | Notes |
++|---|---:|---|
++| Cloudflare Worker (`npm test`) | **27 passed, 0 failed** | Executed in `aether-backend/` on 1 Jan 2027. |
++| Voice server (`python -m pytest -q -rs`) | **12 passed, 17 skipped** | 17 real-model tests skipped because model files were not present in `AETHER_TEST_MODELS_DIR`. |
++| OmniDesk backend (`python -m pytest -q`) | **28 passed, 0 failed** | Executed in `omnidesk/backend/`. |
++| Android Gradle unit tests | **NOT RUN** | Wrapper attempted to download Gradle 8.9; failed with `UnknownHostException: services.gradle.org`. |
++| Android assembleDebug / assembleRelease / AAB | **NOT RUN** | No successful Android build was produced in this environment. |
++| Physical Vivo Y03t / Gemini Live call | **NOT RUN** | No ADB/device session or live credentials were available. |
++
++The 27 + 12 + 28 passing results are separate backend/service suites; they do not verify Android Kotlin compilation or on-device behavior.
++
++## 3. Audit corrections to inherited project reports
++
++- The input archive contains **356 regular files** (428 ZIP entries including 72 directory entries). `FILE_INSPECTION_REGISTER.csv` has 359 rows, of which 297 are marked `NOT INSPECTED`; it is not evidence that every source file was reviewed.
++- The historical `REPAIR_REPORT.md` claimed 433 Android tests plus `assembleDebug` and `assembleRelease` passed. However, `AETHER_TEST_LOGS_PASS3.txt` explicitly records Android build as **NOT EXECUTED** because Gradle 8.9 could not be downloaded. No verifiable Android test/build log in the supplied archive resolves that contradiction. The old report has been retained as `REPAIR_REPORT_v1.28.0_HISTORICAL_UNVERIFIED.md`; its Android pass claims must not be treated as verified.
++- The current source's Gemini Developer API TTS endpoint/payload pairing matches the AI Studio TTS documentation; that earlier alleged defect is withdrawn. This does not prove a live key/quota call succeeds.
++
++## 4. Blocking risks not fixed in this patch
++
++### P0 — Play submission target API
++`app/build.gradle` remains `compileSdk 35` / `targetSdk 35`. Google Play's current policy requires new apps and app updates to target **Android 16 / API 36 or higher** since 31 August 2026. This source therefore is **not ready to submit as a new app or update**. I did not blindly raise compile/target SDK because the Android toolchain was unavailable and the source uses older AGP/Gradle versions; changing SDK values without a complete build and device verification could introduce more breakage.
++
++### P0 — Release signing
++No upload keystore is included. `app/build.gradle` falls back to the Android debug signing config when `keystore.properties` is absent. A debug-signed APK is for sideload/testing only; it is not a Play Store upload artifact. Create and securely back up a real upload keystore outside this source archive.
++
++### P0 — Shared backend token / multi-user isolation
++The Worker currently uses a single configured `AETHER_BACKEND_TOKEN`. This is a shared-token deployment model, not production per-user identity. Per-user auth, revocation, rate limits, subscription entitlements, usage accounting and isolation are not established by this patch. Do not expose the shared token in a public multi-user APK or treat this backend as a secure SaaS billing boundary.
++
++### P1 — Offline Bangla neural TTS is not implemented
++This patch does **not** add an embedded Sherpa-ONNX/Geode Bengali neural model. The source still relies on configured network voice providers and the optional Android system-TTS backup. Geode/Sherpa-ONNX is only a candidate requiring licence review, AAR integration, model packaging and performance/quality/battery testing on the Vivo Y03t. Do not advertise built-in offline natural Bangla neural speech yet.
++
++### P1 — Live-call recovery remains partial
++Session handle storage is memory-only, resumption is optional, and no outbound message/audio replay exists. 429 quota errors, expired credentials, invalid models/endpoints, provider outages and a permanently lost connection cannot be fixed by resumption. This is not a promise of uninterrupted or unlimited free Live Call.
++
++### P1 — No app-wide zero-defect certification
++Only the files listed in `changes.diff` were changed in this pass, and the supplied inspection register shows extensive files not semantically inspected. Other app functions, accessibility actions, virtual computer, payment flows, screen reading, permissions, agent tools and all Android lifecycle paths still require separate targeted tests and device verification.
++
++## 5. External references checked
++
++- Gemini API speech generation (AI Studio TTS): https://ai.google.dev/gemini-api/docs/speech-generation
++- Gemini Live API session resumption: https://ai.google.dev/gemini-api/docs/live-session
++- Gemini Live API best practices: https://ai.google.dev/gemini-api/docs/live-guide
++- Google Play target API level policy: https://support.google.com/googleplay/android-developer/answer/11926878
++- Android API levels: https://developer.android.com/guide/topics/manifest/uses-sdk-element
++
++## 6. Release status
++
++**Status: source patch assembled; Android build and device validation unverified; NOT Play Store ready.** The most important next engineering steps are API 36 migration on a working Android build environment, real upload signing setup, per-user backend authentication, and on-device Live Call testing. Do not label this build “zero defect”, “fully tested”, or “production ready”.
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/PRIVACY.md ./PRIVACY.md
+--- /mnt/data/aether-1.28-baseline/PRIVACY.md	2027-01-01 04:08:05.330748265 +0000
++++ ./PRIVACY.md	2027-01-01 04:07:32.025085512 +0000
+@@ -1,6 +1,6 @@
+ # AETHER Privacy Policy / গোপনীয়তা নীতি
+ 
+-Last updated: December 16, 2026 · সর্বশেষ হালনাগাদ: ১৬ ডিসেম্বর ২০২৬
++Last updated: January 1, 2027 · সর্বশেষ হালনাগাদ: ১ জানুয়ারি ২০২৭
+ 
+ AETHER is a personal assistant app made for Yasin (package `com.yasin.assistant`).
+ It is not a company service. There are no ads, no analytics, no tracking and no
+@@ -33,8 +33,9 @@
+ 
+ ### 2. What goes to the AI provider you chose
+ 
+-AETHER has no server of its own. To answer you, it sends data directly from
+-your phone to the provider you selected in Settings:
++AETHER can connect directly to the provider you selected in Settings. If you configure
++and use the optional AETHER Cloudflare Worker backend, some Live Call traffic is
++relayed through that Worker before it reaches Google:
+ 
+ - Your messages and the recent chat history needed for context.
+ - Text from the screen or other apps only when you ask for an action that
+@@ -42,6 +43,21 @@
+ - Photos you take with `look_camera`, video frames (and, with Gemini only, a
+   90-second audio clip) when you ask for video analysis, and one screenshot when
+   you ask for screen watch after turning on its consent switch.
++- During a Gemini Live Call, microphone audio is streamed to Google for live
++  speech-to-speech processing. This is separate from ordinary text chat. With a
++  configured Worker WebSocket relay, audio and Live protocol frames pass through
++  that Cloudflare Worker in transit; without the relay, the app connects directly
++  to Google. The Worker source forwards frames and does not define an app-owned
++  conversation database, but Cloudflare account, network and service logging or
++  processing may still apply under the deployer's Cloudflare settings and terms.
++- If you turn on **Live Call session continuity** in Voice settings, the app
++  requests Gemini session resumption. Google may retain a resumable cache of
++  text/audio prompts and model outputs so a brief disconnection can continue
++  the same session. This option is off by default. Resumption is best-effort,
++  not seamless: AETHER does not replay audio frames missed during the network
++  interruption, so part of a spoken turn may be lost. Turn it off to avoid
++  enabling that session-resumption cache; reconnects then start a fresh session
++  and may lose some prior call context.
+ - If you save a voice key (ElevenLabs or Gemini), the reply text is sent to
+   that voice service to make speech. The phone's own text-to-speech stays
+   offline.
+@@ -50,9 +66,12 @@
+ - If you save a payment API key (Stripe), invoice or payment requests use it
+   only when you ask.
+ 
+-The provider's own privacy policy applies to what it receives. Nothing else is
+-uploaded to AETHER or to anyone else. AETHER has no analytics, ads or crash
+-reporting service.
++The selected AI provider's privacy policy applies to the data it receives. The
++optional Worker operator and Cloudflare's applicable service terms also matter
++when relay mode is used. The shipped Worker code forwards Live frames and does
++not write conversation content to an app-defined persistent database; this is
++not a guarantee that Cloudflare performs no operational processing or logging.
++AETHER has no analytics, ads or crash-reporting service in this source tree.
+ 
+ ### 3. What AETHER does not do
+ 
+@@ -71,7 +90,8 @@
+ 
+ Each permission is asked only when you turn on the feature that needs it.
+ 
+-- Microphone: voice chat, wake-by-name, live calls.
++- Microphone: voice chat, wake-by-name, live calls. Live-call audio is streamed
++  to the selected live provider; optional session continuity is described above.
+ - Camera: `look_camera` photo questions, and photos you pick.
+ - Contacts: calling or messaging by name.
+ - Phone state, Call log, SMS: announce caller, missed-call auto-SMS (off by
+@@ -128,8 +148,9 @@
+ 
+ ### ২. যা আপনার বেছে নেওয়া AI প্রোভাইডারে যায়
+ 
+-AETHER-এর নিজের কোনো সার্ভার নেই। উত্তর দেওয়ার জন্য এটি আপনার ফোন থেকে সরাসরি
+-আপনার সেটিংসে বেছে নেওয়া প্রোভাইডারে পাঠায়:
++AETHER আপনার সেটিংসে বেছে নেওয়া AI প্রোভাইডারের সঙ্গে সরাসরি সংযোগ করতে পারে।
++ঐচ্ছিক AETHER Cloudflare Worker backend configure করে ব্যবহার করলে কিছু Live Call
++তথ্য Google-এ পৌঁছানোর আগে ওই Worker দিয়ে relay হয়:
+ 
+ - আপনার মেসেজ আর প্রসঙ্গের জন্য দরকারি সাম্প্রতিক চ্যাট ইতিহাস।
+ - আপনি এমন কাজ বললে যা স্ক্রিন বা অন্য অ্যাপ পড়ে (যেমন স্ক্রিন পড়া, সোশ্যাল
+@@ -137,6 +158,18 @@
+ - `look_camera` দিয়ে তোলা ছবি, ভিডিও বিশ্লেষণে ভিডিওর ফ্রেম (শুধু Gemini-তে
+   ৯০ সেকেন্ডের শব্দের ক্লিপ), আর স্ক্রিন ওয়াচের সম্মতি সুইচ চালু করে বললে একটি
+   স্ক্রিনশট।
++- Gemini Live Call চলাকালে মাইক্রোফোনের অডিও লাইভ প্রসেসিংয়ের জন্য Google-এ
++  পাঠানো হয়। Worker WebSocket relay ব্যবহার করলে অডিও ও Live protocol frame
++  Cloudflare Worker-এর মধ্য দিয়ে যায়; relay বন্ধ থাকলে অ্যাপ সরাসরি Google-এ
++  সংযোগ করে। Worker source frame forward করে এবং অ্যাপের নিজস্ব persistent
++  conversation database-এ সেগুলো লেখে না; তবে deployer's Cloudflare settings ও
++  terms অনুযায়ী Cloudflare-এর operational processing বা logging হতে পারে।
++- Voice settings-এ **Live Call session continuity** চালু করলে আগের সেশন পুনরায়
++  চালু করার জন্য Google টেক্সট/অডিও prompt ও তৈরি উত্তর সাময়িকভাবে cache করে
++  রাখতে পারে। এটি best-effort, seamless নয়: নেটওয়ার্ক বিচ্ছিন্নতার সময় হারানো
++  audio frame AETHER আবার পাঠায় না, তাই কথার কিছু অংশ হারাতে পারে। এই অপশন
++  ডিফল্টে বন্ধ। বন্ধ থাকলে reconnect নতুন session দিয়ে হয় এবং আগের কথার কিছু
++  context হারাতে পারে।
+ - ভয়েস কী (ElevenLabs বা Gemini) সেভ করলে কথা বানানোর জন্য উত্তরের লেখা সেই
+   ভয়েস সার্ভিসে যায়। ফোনের নিজের TTS অফলাইনেই থাকে।
+ - Telegram আপডেট চালু করলে রিমাইন্ডার আর রিপোর্টের মেসেজ Telegram-এ
+@@ -144,9 +177,12 @@
+ - পেমেন্ট API কী (Stripe) সেভ করলে আপনি বললেই ইনভয়েস বা পেমেন্ট অনুরোধে
+   সেটি ব্যবহার হয়।
+ 
+-প্রোভাইডার যা পায় তার জন্য প্রোভাইডারের নিজের গোপনীয়তা নীতি খাটে। এর বাইরে
+-AETHER বা অন্য কোথাও কিছু আপলোড হয় না। AETHER-এ অ্যানালিটিক্স, বিজ্ঞাপন বা
+-ক্র্যাশ রিপোর্টিং সার্ভিস নেই।
++AI প্রোভাইডার যে তথ্য পায় তার জন্য তার নিজস্ব গোপনীয়তা নীতি খাটে। Worker
++relay ব্যবহার করলে Worker operator এবং Cloudflare-এর প্রযোজ্য terms-ও গুরুত্বপূর্ণ।
++এই source-এর Worker Live frame forward করে, কিন্তু অ্যাপের নিজস্ব persistent
++conversation database-এ কথোপকথন লেখে না; এটি Cloudflare-এর operational processing
++বা logging না হওয়ার নিশ্চয়তা নয়। এই source tree-তে AETHER-এর analytics, বিজ্ঞাপন
++বা crash-reporting service নেই।
+ 
+ ### ৩. AETHER যা করে না
+ 
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/REPAIR_REPORT.md ./REPAIR_REPORT.md
+--- /mnt/data/aether-1.28-baseline/REPAIR_REPORT.md	2027-01-01 04:08:05.311623782 +0000
++++ ./REPAIR_REPORT.md	2027-01-01 04:08:58.485921496 +0000
+@@ -1,243 +1,5 @@
+-# AETHER 1.28.0 — Merged Repair Report
++# Corrected AETHER Repair Report
+ 
+-**Date:** 2026-12-31
+-**Version:** 1.28.0 (versionCode 57), package `com.yasin.assistant`
+-**Base:** `aether-1.27.0-source.zip` (sha256 `c727af405d89faa399bca97fa96e90476dff53da427579c612a633bfd9b557bc`)
+-**Inputs:** `aether-v1-27-eyes-hand` (commit `e5bf0a86`, "Eyes+Hand") and `aether-chatgpt-handover` (commit `50dbd33f`, "pass3")
++The previously supplied v1.28.0 repair report has been preserved as `REPAIR_REPORT_v1.28.0_HISTORICAL_UNVERIFIED.md`. Its claims of 433 passing Android tests and successful Android assembly are contradicted by `AETHER_TEST_LOGS_PASS3.txt`, which says the Android build was NOT EXECUTED because Gradle 8.9 could not be downloaded. Those claims are not verified.
+ 
+-This is the single merged report for 1.28.0. It replaces the separate `REPAIR_REPORT.md`, `BUG_REGISTER.md`, `ENGINEERING_STATUS.md`, `TEST_RESULTS.md`, `CHANGELOG_ENGINEERING.md` and pass files from the two input repositories. Their useful findings are combined below.
+-
+----
+-
+-## 1. MUST-FIX: Live call "Voice Unavailable" — real cause and fix
+-
+-### Cause
+-`app/src/main/java/com/yasin/assistant/voice/GeminiTtsApi.kt` built the Gemini TTS Interactions request as:
+-
+-```json
+-"generation_config": { "speech_config": { "voice": "Kore" } }
+-```
+-
+-Google's current official TTS documentation (`https://ai.google.dev/gemini-api/docs/speech-generation`, checked 2026-12-31) shows that single-speaker `speech_config` is an **array**:
+-
+-```json
+-"generation_config": { "speech_config": [ { "voice": "Kore" } ] }
+-```
+-
+-The object form makes the API read `voice` as an unknown field of `speech_config`, which returns HTTP 400 `invalid_request`: `Unknown parameter 'voice' at 'generation_config.speech_config'`. Both input repositories contained this same wrong line; neither had fixed it.
+-
+-During a live call, Gemini Live was tried first. When the call fell back to Gemini TTS, every Gemini TTS request (streaming in `StreamingTts.kt` and unary in `VoiceEngine.geminiInteractionsOnce`) failed with that 400. The fallback chain then tried ElevenLabs, which also failed at that call time (key/quota/plan or voice availability; the exact live HTTP error cannot be reproduced here without the user's keys). With no premium engine left and the phone emergency voice off by default, AETHER correctly showed the text reply and "Voice Unavailable".
+-
+-### Fix
+-- `GeminiTtsApi.interactionsBody()` now sends `generation_config.speech_config` as an array of `{"voice": voiceName}` objects.
+-- This one function is shared by `StreamingTts.speak()` (streaming SSE) and `VoiceEngine.geminiInteractionsOnce()` (unary), so both paths are fixed.
+-- `TtsCodecTest.gemini38TtsUsesTheDocumentedInteractionsBody` now asserts the array shape.
+-- Existing voice rules are unchanged: ElevenLabs "Swati S" (`q4yUdydpWxqfmkQH7gK7`) stays first choice, Gemini TTS second, phone TTS is an emergency fallback that is OFF by default, and a full premium failure adds the "Voice Unavailable" notice to the text reply. No new or unverified voice ID was added.
+-
+-### Relay path and Live models
+-- The Worker relay carries Gemini Live native audio (BidiGenerateContent), not Gemini TTS, so its separate failure was not caused by the TTS body. The Worker now also validates the first setup frame and rewrites every setup frame to the allowlisted model; it still sanitises close reasons and redacts keys.
+-- The official Live API documentation checked on 2026-12-31 lists `gemini-live-1` (recommended for turn-based conversation) and `gemini-4-live` (Stable/GA Bidi). `gemini-3.8-live` and `gemini-2.5-flash-native-audio-preview-12-2025` are not listed there. The app and Worker now use `gemini-live-1` first and `gemini-4-live` second.
+-- The Worker `/v1/live/token` body now includes the documented `bidiGenerateContentSetup` with the server-selected model and `responseModalities: ["AUDIO"]`, so the short-lived token is bound to the allowlisted model.
+-- The app sends the backend token in the `Authorization` header for the WebSocket relay; the Worker rejects long-lived tokens in query strings. Live relay auth and token flow were tested with unit tests only (no live Google call).
+-
+----
+-
+-## 2. What came from which repository
+-
+-### From `aether-v1-27-eyes-hand` (Eyes + Hand)
+-- **Eyes:** `util/ScreenSnapshot.kt` (structured snapshot: text, description, hint, view id, bounds, flags, timestamp), `AssistantAccessibilityService.snapshot()`, and `EyesHandTest.kt`.
+-- **Hand:** gesture completion verification (`dispatchAndWait` waits for `GestureResultCallback.onCompleted`, main-thread safe fallback) instead of treating `dispatchGesture` acceptance as success.
+-- Accessibility service instance is published in `onServiceConnected`, not `onCreate`; unbind/destroy clear only their own instance.
+-- OCR fallback condition corrected: it now checks OCR lines instead of the error string (`ocrRes.second`).
+-- 12 `svc!!` crash sites in `UniversalAutomator` replaced with a fresh service lookup; contact-name scan deduplicated and raised to 120 entries; `open` control verifies the real foreground package before claiming success.
+-- `ScreenEye.bestIndex` confidence gate: an ambiguous fuzzy match (margin < 8) returns -1 instead of guess-tapping a chat; exact match still wins.
+-- `FlowPolicy.POPUP_TEXTS` no longer auto-taps Allow / Accept / OK (and equivalent), so permission or purchase dialogs are not approved automatically; "Skip Ad" / "Not now" style dismissal labels remain.
+-- `PcmStreamPlayer`: bounded queue, end-marker eviction, partial-write offset fix, restart after a dead thread, cumulative playback head (merged with the handover rewrite).
+-- `StreamingTts`: checks drain result and playback error instead of reporting success after `waitIdle`.
+-- `LiveCallEngine`: clears its own mic thread reference so a dead thread cannot block restart; clears mute at call stop.
+-- `LiveTokenBroker` / `SelfHostedVoice`: bounded error reads without `InputStream.readNBytes` (minSdk 26).
+-- Backend Worker: fail-closed empty `ALLOWED_MODELS`, redaction before slicing, byte-length body limit, strict JSON body validation, upstream timeout, default model fallback to first allowed model, session-start TTL capped by token TTL, later setup frames rewritten, both sockets closed on send failure.
+-- Voice server: per-engine voice filter on fallback, empty/odd PCM validation, rate-limiter token+host identity and memory sweep, workspace listing no longer creates directories on GET.
+-
+-### From `aether-chatgpt-handover` (pass3)
+-- Approval callbacks for routed, scheduled and offline calls; one approval prompt per call, owned by `callInApp` after the target is resolved.
+-- Background reply agents changed to **draft-only** (`prepareReplyDraft`); they never tap Send.
+-- Action-specific claim verification (`Claims.verifiedTags`): a play/like/open result can no longer authorise a "sent" or "call started" claim; added call and alarm claim guards.
+-- Reminder ID uniqueness (`data/ReminderIds.kt`, test), atomic reminder log (`AtomicFile`), validated/atomic backup restore with rollback (`Backup.kt`, `BackupTables.kt`, transactional `HistoryDb.addChatWithMessages`).
+-- Gallery photo edit flow: `Attach → Edit a photo`, `util/PhotoEditPolicy.kt` + tests, `ImageGen.edit`, AppViewModel state, new-copy save under Downloads/AETHER; paid Gemini 3.1 Flash Image warning before Send; free text-to-image uses Pollinations only and never silently falls back to paid Gemini.
+-- Google Drive / Photos / Files / Gallery app aliases in DeviceProfile, ToolExecutor and UniversalAutomator; system instruction updates.
+-- Manifest: microphone and telephony features marked optional.
+-- Voice client/protocol hardening: WebSocket upgrade validation (Sec-WebSocket-Accept, Upgrade/Connection), TLS hostname verification, handshake/setup timeouts, frame/fragment/control-frame limits, close-payload UTF-8 validation, secret redaction in diagnostics; `PlaybackHeadClock` for 32-bit playback-head wrap.
+-- `PcmStreamPlayer` rewrite: generation-based barge-in, bounded chunk queue, `WRITE_NON_BLOCKING` with write timeout, `droppedChunks` tracking, playback-head drain.
+-- `LiveCallEngine`: synchronized start/stop, playback epoch/drain generation, wait for actual playback drain before LISTENING, reconnect-safe state, mic ownership/release.
+-- `VoicePlayer`: audio-focus result is checked; `AudioTrack.play()` no longer treated as returning a status.
+-- `TikTokManager`: coroutine `delay` instead of blocking `runBlocking` / `Thread.sleep`.
+-- Backend Worker: streaming body reader with strict byte cap, extra-field rejection on token endpoint, model/AUDIO token binding, UTF-8-bounded sanitised close reasons.
+-- Voice server: pending job cap (persisted and in-memory), semaphore released only when the Python worker thread finishes, unique temp files with fsync and atomic replace, symlink checks, fallback output not cached under preferred-engine key, public error messages, bounded audit and WebSocket input validation.
+-- OmniDesk: WebSocket auth via `Authorization` header only, HTTPS/loopback checks aligned with the Android network security config, explicit trusted proxy handling, loopback-only noVNC config.
+-- Docs: `docs/IOS_ARCHITECTURE.md`, `docs/WEB_PWA_ARCHITECTURE.md`.
+-
+----
+-
+-## 3. Conflicts between the two repositories and how they were resolved
+-
+-Files changed by both inputs (13) were compared against the 1.27.0 baseline one by one:
+-
+-| File | Conflict | Resolution |
+-|---|---|---|
+-| `aether-backend/src/index.js` | Eyes: fail-closed allowlist, redaction, default fallback, later-setup rewrite. Handover: streaming body limit, extra-field rejection, token model binding, sanitised close reasons, query-token rejection, strict first-setup gate. | Kept both hardenings: handover's body/token/close logic plus eyes's fail-closed allowlist, redaction before slice, default-model fallback, TTL cap and later-setup rewrite. Live model list corrected to the documented `gemini-live-1` / `gemini-4-live`. |
+-| `aether-backend/test/worker.test.js` | Different model names and expected close texts. | Kept handover's newer tests, restored model expectations, added eyes-derived tests for fail-closed allowlist, later-setup rewrite and status default fallback (27 tests). |
+-| `aether-voice-server/app/cache.py` | Eyes: unique tmp name. Handover: full path/symlink/SHA-256 validation + mkstemp/fsync atomic write. | Handover version is a superset; kept it. |
+-| `aether-voice-server/app/engines.py` | Eyes: per-engine voice filter + invalid PCM check. Handover: worker-thread semaphore ownership and timeout handling. | Combined both. |
+-| `aether-voice-server/app/security.py` | Eyes: rate-limit identity includes peer host. Handover: periodic memory cleanup. | Combined both. |
+-| `aether-voice-server/app/store.py` | Eyes: `list_files` must not create directories on GET. Handover: symlink/path hardening, atomic writes, pending cap. | Handover plus eyes's read-only `list_files` behaviour. |
+-| `net/OmniDesk.kt` | Eyes: IPv4 octet range fix. Handover: exact cleartext hosts matching `network_security_config.xml`, header-only WS auth. | Handover's exact allowlist is stricter and supersedes the range fix; restored the missing `URLEncoder` import needed by session URL helpers. |
+-| `net/SelfHostedVoice.kt` | Eyes: bounded error read, octet check. Handover: exact cleartext allowlist. | Handover allowlist plus eyes's bounded read (no `readNBytes`). |
+-| `tools/UniversalAutomator.kt` | Eyes: null-safe service lookup, name dedup, foreground verification. Handover: approval prompt in `callInApp`, CallFlow indicator. | Combined both; fixed nullable `svc` smart-cast so the file compiles. |
+-| `voice/LiveCallEngine.kt` | Eyes: mic thread self-clear + mute reset. Handover: large drain/epoch/reconnect hardening. | Handover version plus mute reset in `stopAudio`; mic self-clear was already present. |
+-| `voice/LiveTokenBroker.kt` | Eyes: bounded error read, octet check. Handover: exact cleartext allowlist. | Handover allowlist plus eyes's bounded read helper. |
+-| `voice/PcmStreamPlayer.kt` | Eyes: partial write, queue bound, drain total, restart. Handover: full generation rewrite with non-blocking write and `PlaybackHeadClock`. | Handover rewrite (superset) kept. |
+-| `voice/StreamingTts.kt` | Eyes reported `playback_error`; handover reported drain/overflow codes. | Combined: drain/overflow error first, then explicit playback error when present. |
+-
+-Other model-name changes in handover tests and `Aether1260Test`/`Aether1270Test` were aligned with the documented Live model list.
+-
+----
+-
+-### 3A. File-by-file decision table (all changed functional files)
+-
+-This table lists 75 changed code/config/test files (docs and binary image assets excluded). It shows which repository changed the file and which behavior the 1.28.0 tree keeps. "Merged/custom" means both sides were combined or model/test expectations were aligned to the 2026-12-31 docs.
+-
+-| File | Changed in | Behavior kept in 1.28.0 |
+-|---|---|---|
+-| `aether-backend/src/index.js` | Eyes+Handover | Merged/custom |
+-| `aether-backend/test/worker.test.js` | Eyes+Handover | Merged/custom |
+-| `aether-backend/wrangler.toml` | Handover | Handover |
+-| `aether-voice-server/.env.example` | Handover | Handover |
+-| `aether-voice-server/app/cache.py` | Eyes+Handover | Handover |
+-| `aether-voice-server/app/config.py` | Handover | Handover |
+-| `aether-voice-server/app/engines.py` | Eyes+Handover | Merged/custom |
+-| `aether-voice-server/app/main.py` | Handover | Handover |
+-| `aether-voice-server/app/security.py` | Eyes+Handover | Merged/custom |
+-| `aether-voice-server/app/store.py` | Eyes+Handover | Merged/custom |
+-| `aether-voice-server/tests/test_unit_reliability.py` | Handover | Handover |
+-| `app/src/main/AndroidManifest.xml` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/AppViewModel.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/core/Claims.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/data/Agent.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/data/Backup.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/data/BackupTables.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/data/DeviceProfile.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/data/Prefs.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/data/ReminderIds.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/data/ReminderLog.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/data/automation/TikTokManager.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/data/history/HistoryDb.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/net/AutoReplyHandler.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/net/ImageGen.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/net/OmniDesk.kt` | Eyes+Handover | Merged/custom |
+-| `app/src/main/java/com/yasin/assistant/net/SelfHostedVoice.kt` | Eyes+Handover | Merged/custom |
+-| `app/src/main/java/com/yasin/assistant/net/VoicePlayer.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/service/AssistantAccessibilityService.kt` | Eyes | Eyes |
+-| `app/src/main/java/com/yasin/assistant/service/MessageListenerService.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/service/PlaybookWorker.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/tools/OfflineExecutor.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/tools/ToolExecutor.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/tools/Tools.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/tools/UniversalAutomator.kt` | Eyes+Handover | Merged/custom |
+-| `app/src/main/java/com/yasin/assistant/ui/AgentsScreen.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/ui/ChatScreen.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/ui/SettingsScreen.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/util/CallFlow.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/util/FlowPolicy.kt` | Eyes | Eyes |
+-| `app/src/main/java/com/yasin/assistant/util/PhotoEditPolicy.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/util/ScreenEye.kt` | Eyes | Eyes |
+-| `app/src/main/java/com/yasin/assistant/util/ScreenSnapshot.kt` | Eyes | Eyes |
+-| `app/src/main/java/com/yasin/assistant/voice/GeminiLiveClient.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/voice/GeminiLiveProtocol.kt` | Handover | Merged/custom |
+-| `app/src/main/java/com/yasin/assistant/voice/LiveCallEngine.kt` | Eyes+Handover | Merged/custom |
+-| `app/src/main/java/com/yasin/assistant/voice/LiveTokenBroker.kt` | Eyes+Handover | Merged/custom |
+-| `app/src/main/java/com/yasin/assistant/voice/PcmStreamPlayer.kt` | Eyes+Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/voice/PlaybackHeadClock.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/voice/StreamingTts.kt` | Eyes+Handover | Merged/custom |
+-| `app/src/main/java/com/yasin/assistant/voice/VoiceProviderManager.kt` | Handover | Handover |
+-| `app/src/main/java/com/yasin/assistant/voice/WsFrame.kt` | Handover | Handover |
+-| `app/src/test/java/com/yasin/assistant/data/BackupTablesTest.kt` | Handover | Handover |
+-| `app/src/test/java/com/yasin/assistant/omnidesk/OmniDeskTest.kt` | Handover | Merged/custom |
+-| `app/src/test/java/com/yasin/assistant/util/Aether1250Test.kt` | Handover | Merged/custom |
+-| `app/src/test/java/com/yasin/assistant/util/Aether1260Test.kt` | Handover | Merged/custom |
+-| `app/src/test/java/com/yasin/assistant/util/Aether1270Test.kt` | Handover | Handover |
+-| `app/src/test/java/com/yasin/assistant/util/Aether1271Test.kt` | Handover | Merged/custom |
+-| `app/src/test/java/com/yasin/assistant/util/Call1240Test.kt` | Handover | Merged/custom |
+-| `app/src/test/java/com/yasin/assistant/util/EyesHandTest.kt` | Eyes | Eyes |
+-| `app/src/test/java/com/yasin/assistant/util/FlowPolicyTest.kt` | Handover | Merged/custom |
+-| `app/src/test/java/com/yasin/assistant/util/MarkdownAndClaimsTest.kt` | Handover | Handover |
+-| `app/src/test/java/com/yasin/assistant/util/PhotoEditPolicyTest.kt` | Handover | Handover |
+-| `app/src/test/java/com/yasin/assistant/util/ReminderIdsTest.kt` | Handover | Handover |
+-| `app/src/test/java/com/yasin/assistant/util/SelfHostedVoiceTest.kt` | Handover | Handover |
+-| `omnidesk/.env.example` | Handover | Handover |
+-| `omnidesk/backend/app/auth.py` | Handover | Handover |
+-| `omnidesk/backend/app/computer.py` | Handover | Handover |
+-| `omnidesk/backend/app/config.py` | Handover | Handover |
+-| `omnidesk/backend/app/files.py` | Handover | Handover |
+-| `omnidesk/backend/app/main.py` | Handover | Handover |
+-| `omnidesk/backend/tests/conftest.py` | Handover | Handover |
+-| `omnidesk/backend/tests/test_api.py` | Handover | Handover |
+-| `omnidesk/docker-compose.yml` | Handover | Handover |
+-| `omnidesk/docker/entrypoint.sh` | Handover | Handover |
+-
+-## 4. Long-standing urgent rules — checked in 1.28.0
+-
+-1. **Chat complaints/questions are not turned into phone actions.** Existing `ExcuseGuard`/intent routing still checks remarks before actions; `phone_control` action validation remains (unit tests cover guard/claims, not speech intent on device). No change weakened this.
+-2. **Approval card before messages, once, no double send.** Routed/offline/scheduled call paths no longer double-prompt or bypass approval; `callInApp` owns the single prompt. Reply agents are draft-only and cannot call Send. Verified by source assertions and unit tests.
+-3. **"Write anything" writes the message; no false "verified".** Send verification requires an actual new bubble marker; `Claims` now requires action-specific proof and rejects unverified send/call/alarm claims. Unit tests cover the claim guards.
+-4. **No passwords/secrets in screenshots/logs.** Accessibility scans still treat password fields specially; Worker redacts keys and bearer/query secrets; Live client sanitises diagnostics; token broker/self-hosted voice never log tokens. NOT TESTED on a device screen.
+-5. **Real tool error text, not invented reasons.** Failure results keep the tool's error code/text; the new success strings explicitly state when the result is unverified.
+-6. **Two chats with the same name stay separate.** Exact chat header/name match is required; fuzzy matching now rejects ambiguous candidates (margin gate). Unit-tested for `ScreenEye.bestIndex`.
+-7. **YouTube ads: only the real Skip button.** `skipAdsAndPanels` uses `YouTubeAd.isSkipLabel` / `isSkipButtonLabel`, verifies the same button box is still present after a tree refresh, and never taps the ad body. `FlowPolicy` no longer auto-approves Allow/Accept/OK popups. NOT TESTED on a live YouTube ad.
+-8. **Fast voice player and call response.** Streaming PCM player uses a bounded queue, non-blocking writes, generation reset on barge-in and playback-head drain; Live call waits for real audio drain; audio-focus denial is surfaced. NOT TESTED for latency on the phone.
+-
+----
+-
+-## 5. Tests run in this environment
+-
+-| Check | Result |
+-|---|---|
+-| `./gradlew testDebugUnitTest` | **433 tests, 0 failed** (after aligning stale version/behaviour assertions and adding 1.28.0 checks) |
+-| `./gradlew assembleDebug` | **PASS** |
+-| `./gradlew assembleRelease` | **PASS** (signed with the same debug fallback key as earlier sideload releases; no upload keystore was present) |
+-| Cloudflare Worker `node --test test/worker.test.js` | **27 passed, 0 failed** |
+-| Voice server `python -m pytest -q` | **12 passed, 17 skipped** (skips need the real Indic Bengali model bundle, not counted as passes) |
+-| OmniDesk `python -m pytest -q` | **28 passed** |
+-| Python syntax (`py_compile app/*.py`) | **PASS** |
+-
+-Official docs checked while fixing: Gemini TTS speech generation (single-speaker `speech_config` array), Live API and ephemeral tokens (`gemini-live-1`, `gemini-4-live`, `bidiGenerateContentSetup`).
+-
+-## 6. NOT TESTED
+-
+-- Physical Vivo Y03t (or any device): install, permissions, real screen reading, gestures, chat matching, YouTube ad Skip, notification reply drafting, calls, photo edit picker.
+-- Live calls to Google Gemini Live / Gemini TTS / ElevenLabs with the user's keys. The API-key fix was verified against documentation and request-shape unit tests only; no key was added or changed.
+-- ElevenLabs call-time failure could not be reproduced without the user's account/key; its existing failover/error handling is unchanged.
+-- Cloudflare Worker deployment and live relay (`wrangler deploy` was not run; existing secrets were not touched).
+-- Voice-server deployment with real models; 17 model-dependent tests skipped.
+-- Release APK runtime behaviour and obfuscated (R8) behaviour on a device.
+-- iOS and Web/PWA are architecture documents only, not implementations.
+-- Room database encryption remains an open gap (no untested SQLCipher migration was added).
+-
+-## 7. Security / secrets
+-
+-- No API key, Cloudflare token, Worker secret or keystore was added, printed, committed or changed.
+-- Backup/document export paths still send keys only when the user explicitly enables "include keys".
+-- The source archive excludes secrets (`.env`, `.dev.vars`, `keystore.properties`, `*.jks`, `*.keystore`), build output, caches, `.wrangler`, `node_modules`, `.gradle`, SDK/toolchain files and local-only files.
+-
+-## 8. Risks until real-phone testing
+-
+-The code builds and unit tests pass, but no real Android device was used. These risks stay open until Yasin tests on his phone:
+-
+-- **Wrong person gets a call or message (highest risk).** Screen reading and contact matching depend on the exact text shown by the phone UI. A duplicate contact name with two numbers, a renamed chat, or a changed app layout can still make AETHER pick the wrong target. The ambiguity gate rejects unclear name matches and outbound actions show an approval card, but these checks are not proven on a live phone. Approval can also be tapped too fast without reading. Background reply agents now only prepare a draft and never tap Send; a UI change could still place text in the wrong open chat. Do not use auto-send or call flows on important contacts until tested.
+-- **Live voice may fall back on the old deployed Worker.** Without Worker deployment, only `gemini-live-1` is likely accepted by the old Worker. If its deployed `ALLOWED_MODELS` differs from the repo, or Gemini rejects that model, Live fails and the app falls back to Gemini TTS. The Gemini TTS request shape is fixed and unit-tested, but no live call was made. ElevenLabs key/quota failure can still produce "Voice Unavailable".
+-- **Audio timing and routing are unverified.** Speakerphone, Bluetooth, echo, barge-in and response delay on the Vivo phone were not measured.
+-- **YouTube ad Skip is unverified.** The code taps only a matching Skip label after re-checking the same button box. A YouTube layout change can make it miss the Skip button or tap another control with the same label; it was not tested on a live ad.
+-- **Photo edit and file saving are unverified.** The picker, paid-image warning and saving a copy under Downloads/AETHER were not run on a device.
+-- **Backup restore is unverified.** Restore now validates and rolls back on error, but a restore can still lose data if the device runs out of space or the app is killed at the wrong moment.
+-- **Release/R8 and Android 13–15 permission dialogs are unverified.** The release APK was signed and inspected, not installed.
+-- **Voice server model tests are incomplete.** 17 tests skipped because the Bengali model files are absent; the deployed server was not updated.
++For the v1.28.1 source changes, verified test results, limitations, security risks, and release blockers, read `AETHER_1.28.1_CHANGE_REPORT.md`.
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/REPAIR_REPORT_v1.28.0_HISTORICAL_UNVERIFIED.md ./REPAIR_REPORT_v1.28.0_HISTORICAL_UNVERIFIED.md
+--- /mnt/data/aether-1.28-baseline/REPAIR_REPORT_v1.28.0_HISTORICAL_UNVERIFIED.md	1970-01-01 00:00:00.000000000 +0000
++++ ./REPAIR_REPORT_v1.28.0_HISTORICAL_UNVERIFIED.md	2027-01-01 03:57:15.550472150 +0000
+@@ -0,0 +1,243 @@
++# AETHER 1.28.0 — Merged Repair Report
++
++**Date:** 2026-12-31
++**Version:** 1.28.0 (versionCode 57), package `com.yasin.assistant`
++**Base:** `aether-1.27.0-source.zip` (sha256 `c727af405d89faa399bca97fa96e90476dff53da427579c612a633bfd9b557bc`)
++**Inputs:** `aether-v1-27-eyes-hand` (commit `e5bf0a86`, "Eyes+Hand") and `aether-chatgpt-handover` (commit `50dbd33f`, "pass3")
++
++This is the single merged report for 1.28.0. It replaces the separate `REPAIR_REPORT.md`, `BUG_REGISTER.md`, `ENGINEERING_STATUS.md`, `TEST_RESULTS.md`, `CHANGELOG_ENGINEERING.md` and pass files from the two input repositories. Their useful findings are combined below.
++
++---
++
++## 1. MUST-FIX: Live call "Voice Unavailable" — real cause and fix
++
++### Cause
++`app/src/main/java/com/yasin/assistant/voice/GeminiTtsApi.kt` built the Gemini TTS Interactions request as:
++
++```json
++"generation_config": { "speech_config": { "voice": "Kore" } }
++```
++
++Google's current official TTS documentation (`https://ai.google.dev/gemini-api/docs/speech-generation`, checked 2026-12-31) shows that single-speaker `speech_config` is an **array**:
++
++```json
++"generation_config": { "speech_config": [ { "voice": "Kore" } ] }
++```
++
++The object form makes the API read `voice` as an unknown field of `speech_config`, which returns HTTP 400 `invalid_request`: `Unknown parameter 'voice' at 'generation_config.speech_config'`. Both input repositories contained this same wrong line; neither had fixed it.
++
++During a live call, Gemini Live was tried first. When the call fell back to Gemini TTS, every Gemini TTS request (streaming in `StreamingTts.kt` and unary in `VoiceEngine.geminiInteractionsOnce`) failed with that 400. The fallback chain then tried ElevenLabs, which also failed at that call time (key/quota/plan or voice availability; the exact live HTTP error cannot be reproduced here without the user's keys). With no premium engine left and the phone emergency voice off by default, AETHER correctly showed the text reply and "Voice Unavailable".
++
++### Fix
++- `GeminiTtsApi.interactionsBody()` now sends `generation_config.speech_config` as an array of `{"voice": voiceName}` objects.
++- This one function is shared by `StreamingTts.speak()` (streaming SSE) and `VoiceEngine.geminiInteractionsOnce()` (unary), so both paths are fixed.
++- `TtsCodecTest.gemini38TtsUsesTheDocumentedInteractionsBody` now asserts the array shape.
++- Existing voice rules are unchanged: ElevenLabs "Swati S" (`q4yUdydpWxqfmkQH7gK7`) stays first choice, Gemini TTS second, phone TTS is an emergency fallback that is OFF by default, and a full premium failure adds the "Voice Unavailable" notice to the text reply. No new or unverified voice ID was added.
++
++### Relay path and Live models
++- The Worker relay carries Gemini Live native audio (BidiGenerateContent), not Gemini TTS, so its separate failure was not caused by the TTS body. The Worker now also validates the first setup frame and rewrites every setup frame to the allowlisted model; it still sanitises close reasons and redacts keys.
++- The official Live API documentation checked on 2026-12-31 lists `gemini-live-1` (recommended for turn-based conversation) and `gemini-4-live` (Stable/GA Bidi). `gemini-3.8-live` and `gemini-2.5-flash-native-audio-preview-12-2025` are not listed there. The app and Worker now use `gemini-live-1` first and `gemini-4-live` second.
++- The Worker `/v1/live/token` body now includes the documented `bidiGenerateContentSetup` with the server-selected model and `responseModalities: ["AUDIO"]`, so the short-lived token is bound to the allowlisted model.
++- The app sends the backend token in the `Authorization` header for the WebSocket relay; the Worker rejects long-lived tokens in query strings. Live relay auth and token flow were tested with unit tests only (no live Google call).
++
++---
++
++## 2. What came from which repository
++
++### From `aether-v1-27-eyes-hand` (Eyes + Hand)
++- **Eyes:** `util/ScreenSnapshot.kt` (structured snapshot: text, description, hint, view id, bounds, flags, timestamp), `AssistantAccessibilityService.snapshot()`, and `EyesHandTest.kt`.
++- **Hand:** gesture completion verification (`dispatchAndWait` waits for `GestureResultCallback.onCompleted`, main-thread safe fallback) instead of treating `dispatchGesture` acceptance as success.
++- Accessibility service instance is published in `onServiceConnected`, not `onCreate`; unbind/destroy clear only their own instance.
++- OCR fallback condition corrected: it now checks OCR lines instead of the error string (`ocrRes.second`).
++- 12 `svc!!` crash sites in `UniversalAutomator` replaced with a fresh service lookup; contact-name scan deduplicated and raised to 120 entries; `open` control verifies the real foreground package before claiming success.
++- `ScreenEye.bestIndex` confidence gate: an ambiguous fuzzy match (margin < 8) returns -1 instead of guess-tapping a chat; exact match still wins.
++- `FlowPolicy.POPUP_TEXTS` no longer auto-taps Allow / Accept / OK (and equivalent), so permission or purchase dialogs are not approved automatically; "Skip Ad" / "Not now" style dismissal labels remain.
++- `PcmStreamPlayer`: bounded queue, end-marker eviction, partial-write offset fix, restart after a dead thread, cumulative playback head (merged with the handover rewrite).
++- `StreamingTts`: checks drain result and playback error instead of reporting success after `waitIdle`.
++- `LiveCallEngine`: clears its own mic thread reference so a dead thread cannot block restart; clears mute at call stop.
++- `LiveTokenBroker` / `SelfHostedVoice`: bounded error reads without `InputStream.readNBytes` (minSdk 26).
++- Backend Worker: fail-closed empty `ALLOWED_MODELS`, redaction before slicing, byte-length body limit, strict JSON body validation, upstream timeout, default model fallback to first allowed model, session-start TTL capped by token TTL, later setup frames rewritten, both sockets closed on send failure.
++- Voice server: per-engine voice filter on fallback, empty/odd PCM validation, rate-limiter token+host identity and memory sweep, workspace listing no longer creates directories on GET.
++
++### From `aether-chatgpt-handover` (pass3)
++- Approval callbacks for routed, scheduled and offline calls; one approval prompt per call, owned by `callInApp` after the target is resolved.
++- Background reply agents changed to **draft-only** (`prepareReplyDraft`); they never tap Send.
++- Action-specific claim verification (`Claims.verifiedTags`): a play/like/open result can no longer authorise a "sent" or "call started" claim; added call and alarm claim guards.
++- Reminder ID uniqueness (`data/ReminderIds.kt`, test), atomic reminder log (`AtomicFile`), validated/atomic backup restore with rollback (`Backup.kt`, `BackupTables.kt`, transactional `HistoryDb.addChatWithMessages`).
++- Gallery photo edit flow: `Attach → Edit a photo`, `util/PhotoEditPolicy.kt` + tests, `ImageGen.edit`, AppViewModel state, new-copy save under Downloads/AETHER; paid Gemini 3.1 Flash Image warning before Send; free text-to-image uses Pollinations only and never silently falls back to paid Gemini.
++- Google Drive / Photos / Files / Gallery app aliases in DeviceProfile, ToolExecutor and UniversalAutomator; system instruction updates.
++- Manifest: microphone and telephony features marked optional.
++- Voice client/protocol hardening: WebSocket upgrade validation (Sec-WebSocket-Accept, Upgrade/Connection), TLS hostname verification, handshake/setup timeouts, frame/fragment/control-frame limits, close-payload UTF-8 validation, secret redaction in diagnostics; `PlaybackHeadClock` for 32-bit playback-head wrap.
++- `PcmStreamPlayer` rewrite: generation-based barge-in, bounded chunk queue, `WRITE_NON_BLOCKING` with write timeout, `droppedChunks` tracking, playback-head drain.
++- `LiveCallEngine`: synchronized start/stop, playback epoch/drain generation, wait for actual playback drain before LISTENING, reconnect-safe state, mic ownership/release.
++- `VoicePlayer`: audio-focus result is checked; `AudioTrack.play()` no longer treated as returning a status.
++- `TikTokManager`: coroutine `delay` instead of blocking `runBlocking` / `Thread.sleep`.
++- Backend Worker: streaming body reader with strict byte cap, extra-field rejection on token endpoint, model/AUDIO token binding, UTF-8-bounded sanitised close reasons.
++- Voice server: pending job cap (persisted and in-memory), semaphore released only when the Python worker thread finishes, unique temp files with fsync and atomic replace, symlink checks, fallback output not cached under preferred-engine key, public error messages, bounded audit and WebSocket input validation.
++- OmniDesk: WebSocket auth via `Authorization` header only, HTTPS/loopback checks aligned with the Android network security config, explicit trusted proxy handling, loopback-only noVNC config.
++- Docs: `docs/IOS_ARCHITECTURE.md`, `docs/WEB_PWA_ARCHITECTURE.md`.
++
++---
++
++## 3. Conflicts between the two repositories and how they were resolved
++
++Files changed by both inputs (13) were compared against the 1.27.0 baseline one by one:
++
++| File | Conflict | Resolution |
++|---|---|---|
++| `aether-backend/src/index.js` | Eyes: fail-closed allowlist, redaction, default fallback, later-setup rewrite. Handover: streaming body limit, extra-field rejection, token model binding, sanitised close reasons, query-token rejection, strict first-setup gate. | Kept both hardenings: handover's body/token/close logic plus eyes's fail-closed allowlist, redaction before slice, default-model fallback, TTL cap and later-setup rewrite. Live model list corrected to the documented `gemini-live-1` / `gemini-4-live`. |
++| `aether-backend/test/worker.test.js` | Different model names and expected close texts. | Kept handover's newer tests, restored model expectations, added eyes-derived tests for fail-closed allowlist, later-setup rewrite and status default fallback (27 tests). |
++| `aether-voice-server/app/cache.py` | Eyes: unique tmp name. Handover: full path/symlink/SHA-256 validation + mkstemp/fsync atomic write. | Handover version is a superset; kept it. |
++| `aether-voice-server/app/engines.py` | Eyes: per-engine voice filter + invalid PCM check. Handover: worker-thread semaphore ownership and timeout handling. | Combined both. |
++| `aether-voice-server/app/security.py` | Eyes: rate-limit identity includes peer host. Handover: periodic memory cleanup. | Combined both. |
++| `aether-voice-server/app/store.py` | Eyes: `list_files` must not create directories on GET. Handover: symlink/path hardening, atomic writes, pending cap. | Handover plus eyes's read-only `list_files` behaviour. |
++| `net/OmniDesk.kt` | Eyes: IPv4 octet range fix. Handover: exact cleartext hosts matching `network_security_config.xml`, header-only WS auth. | Handover's exact allowlist is stricter and supersedes the range fix; restored the missing `URLEncoder` import needed by session URL helpers. |
++| `net/SelfHostedVoice.kt` | Eyes: bounded error read, octet check. Handover: exact cleartext allowlist. | Handover allowlist plus eyes's bounded read (no `readNBytes`). |
++| `tools/UniversalAutomator.kt` | Eyes: null-safe service lookup, name dedup, foreground verification. Handover: approval prompt in `callInApp`, CallFlow indicator. | Combined both; fixed nullable `svc` smart-cast so the file compiles. |
++| `voice/LiveCallEngine.kt` | Eyes: mic thread self-clear + mute reset. Handover: large drain/epoch/reconnect hardening. | Handover version plus mute reset in `stopAudio`; mic self-clear was already present. |
++| `voice/LiveTokenBroker.kt` | Eyes: bounded error read, octet check. Handover: exact cleartext allowlist. | Handover allowlist plus eyes's bounded read helper. |
++| `voice/PcmStreamPlayer.kt` | Eyes: partial write, queue bound, drain total, restart. Handover: full generation rewrite with non-blocking write and `PlaybackHeadClock`. | Handover rewrite (superset) kept. |
++| `voice/StreamingTts.kt` | Eyes reported `playback_error`; handover reported drain/overflow codes. | Combined: drain/overflow error first, then explicit playback error when present. |
++
++Other model-name changes in handover tests and `Aether1260Test`/`Aether1270Test` were aligned with the documented Live model list.
++
++---
++
++### 3A. File-by-file decision table (all changed functional files)
++
++This table lists 75 changed code/config/test files (docs and binary image assets excluded). It shows which repository changed the file and which behavior the 1.28.0 tree keeps. "Merged/custom" means both sides were combined or model/test expectations were aligned to the 2026-12-31 docs.
++
++| File | Changed in | Behavior kept in 1.28.0 |
++|---|---|---|
++| `aether-backend/src/index.js` | Eyes+Handover | Merged/custom |
++| `aether-backend/test/worker.test.js` | Eyes+Handover | Merged/custom |
++| `aether-backend/wrangler.toml` | Handover | Handover |
++| `aether-voice-server/.env.example` | Handover | Handover |
++| `aether-voice-server/app/cache.py` | Eyes+Handover | Handover |
++| `aether-voice-server/app/config.py` | Handover | Handover |
++| `aether-voice-server/app/engines.py` | Eyes+Handover | Merged/custom |
++| `aether-voice-server/app/main.py` | Handover | Handover |
++| `aether-voice-server/app/security.py` | Eyes+Handover | Merged/custom |
++| `aether-voice-server/app/store.py` | Eyes+Handover | Merged/custom |
++| `aether-voice-server/tests/test_unit_reliability.py` | Handover | Handover |
++| `app/src/main/AndroidManifest.xml` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/AppViewModel.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/core/Claims.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/data/Agent.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/data/Backup.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/data/BackupTables.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/data/DeviceProfile.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/data/Prefs.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/data/ReminderIds.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/data/ReminderLog.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/data/automation/TikTokManager.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/data/history/HistoryDb.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/net/AutoReplyHandler.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/net/ImageGen.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/net/OmniDesk.kt` | Eyes+Handover | Merged/custom |
++| `app/src/main/java/com/yasin/assistant/net/SelfHostedVoice.kt` | Eyes+Handover | Merged/custom |
++| `app/src/main/java/com/yasin/assistant/net/VoicePlayer.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/service/AssistantAccessibilityService.kt` | Eyes | Eyes |
++| `app/src/main/java/com/yasin/assistant/service/MessageListenerService.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/service/PlaybookWorker.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/tools/OfflineExecutor.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/tools/ToolExecutor.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/tools/Tools.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/tools/UniversalAutomator.kt` | Eyes+Handover | Merged/custom |
++| `app/src/main/java/com/yasin/assistant/ui/AgentsScreen.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/ui/ChatScreen.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/ui/SettingsScreen.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/util/CallFlow.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/util/FlowPolicy.kt` | Eyes | Eyes |
++| `app/src/main/java/com/yasin/assistant/util/PhotoEditPolicy.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/util/ScreenEye.kt` | Eyes | Eyes |
++| `app/src/main/java/com/yasin/assistant/util/ScreenSnapshot.kt` | Eyes | Eyes |
++| `app/src/main/java/com/yasin/assistant/voice/GeminiLiveClient.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/voice/GeminiLiveProtocol.kt` | Handover | Merged/custom |
++| `app/src/main/java/com/yasin/assistant/voice/LiveCallEngine.kt` | Eyes+Handover | Merged/custom |
++| `app/src/main/java/com/yasin/assistant/voice/LiveTokenBroker.kt` | Eyes+Handover | Merged/custom |
++| `app/src/main/java/com/yasin/assistant/voice/PcmStreamPlayer.kt` | Eyes+Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/voice/PlaybackHeadClock.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/voice/StreamingTts.kt` | Eyes+Handover | Merged/custom |
++| `app/src/main/java/com/yasin/assistant/voice/VoiceProviderManager.kt` | Handover | Handover |
++| `app/src/main/java/com/yasin/assistant/voice/WsFrame.kt` | Handover | Handover |
++| `app/src/test/java/com/yasin/assistant/data/BackupTablesTest.kt` | Handover | Handover |
++| `app/src/test/java/com/yasin/assistant/omnidesk/OmniDeskTest.kt` | Handover | Merged/custom |
++| `app/src/test/java/com/yasin/assistant/util/Aether1250Test.kt` | Handover | Merged/custom |
++| `app/src/test/java/com/yasin/assistant/util/Aether1260Test.kt` | Handover | Merged/custom |
++| `app/src/test/java/com/yasin/assistant/util/Aether1270Test.kt` | Handover | Handover |
++| `app/src/test/java/com/yasin/assistant/util/Aether1271Test.kt` | Handover | Merged/custom |
++| `app/src/test/java/com/yasin/assistant/util/Call1240Test.kt` | Handover | Merged/custom |
++| `app/src/test/java/com/yasin/assistant/util/EyesHandTest.kt` | Eyes | Eyes |
++| `app/src/test/java/com/yasin/assistant/util/FlowPolicyTest.kt` | Handover | Merged/custom |
++| `app/src/test/java/com/yasin/assistant/util/MarkdownAndClaimsTest.kt` | Handover | Handover |
++| `app/src/test/java/com/yasin/assistant/util/PhotoEditPolicyTest.kt` | Handover | Handover |
++| `app/src/test/java/com/yasin/assistant/util/ReminderIdsTest.kt` | Handover | Handover |
++| `app/src/test/java/com/yasin/assistant/util/SelfHostedVoiceTest.kt` | Handover | Handover |
++| `omnidesk/.env.example` | Handover | Handover |
++| `omnidesk/backend/app/auth.py` | Handover | Handover |
++| `omnidesk/backend/app/computer.py` | Handover | Handover |
++| `omnidesk/backend/app/config.py` | Handover | Handover |
++| `omnidesk/backend/app/files.py` | Handover | Handover |
++| `omnidesk/backend/app/main.py` | Handover | Handover |
++| `omnidesk/backend/tests/conftest.py` | Handover | Handover |
++| `omnidesk/backend/tests/test_api.py` | Handover | Handover |
++| `omnidesk/docker-compose.yml` | Handover | Handover |
++| `omnidesk/docker/entrypoint.sh` | Handover | Handover |
++
++## 4. Long-standing urgent rules — checked in 1.28.0
++
++1. **Chat complaints/questions are not turned into phone actions.** Existing `ExcuseGuard`/intent routing still checks remarks before actions; `phone_control` action validation remains (unit tests cover guard/claims, not speech intent on device). No change weakened this.
++2. **Approval card before messages, once, no double send.** Routed/offline/scheduled call paths no longer double-prompt or bypass approval; `callInApp` owns the single prompt. Reply agents are draft-only and cannot call Send. Verified by source assertions and unit tests.
++3. **"Write anything" writes the message; no false "verified".** Send verification requires an actual new bubble marker; `Claims` now requires action-specific proof and rejects unverified send/call/alarm claims. Unit tests cover the claim guards.
++4. **No passwords/secrets in screenshots/logs.** Accessibility scans still treat password fields specially; Worker redacts keys and bearer/query secrets; Live client sanitises diagnostics; token broker/self-hosted voice never log tokens. NOT TESTED on a device screen.
++5. **Real tool error text, not invented reasons.** Failure results keep the tool's error code/text; the new success strings explicitly state when the result is unverified.
++6. **Two chats with the same name stay separate.** Exact chat header/name match is required; fuzzy matching now rejects ambiguous candidates (margin gate). Unit-tested for `ScreenEye.bestIndex`.
++7. **YouTube ads: only the real Skip button.** `skipAdsAndPanels` uses `YouTubeAd.isSkipLabel` / `isSkipButtonLabel`, verifies the same button box is still present after a tree refresh, and never taps the ad body. `FlowPolicy` no longer auto-approves Allow/Accept/OK popups. NOT TESTED on a live YouTube ad.
++8. **Fast voice player and call response.** Streaming PCM player uses a bounded queue, non-blocking writes, generation reset on barge-in and playback-head drain; Live call waits for real audio drain; audio-focus denial is surfaced. NOT TESTED for latency on the phone.
++
++---
++
++## 5. Tests run in this environment
++
++| Check | Result |
++|---|---|
++| `./gradlew testDebugUnitTest` | **433 tests, 0 failed** (after aligning stale version/behaviour assertions and adding 1.28.0 checks) |
++| `./gradlew assembleDebug` | **PASS** |
++| `./gradlew assembleRelease` | **PASS** (signed with the same debug fallback key as earlier sideload releases; no upload keystore was present) |
++| Cloudflare Worker `node --test test/worker.test.js` | **27 passed, 0 failed** |
++| Voice server `python -m pytest -q` | **12 passed, 17 skipped** (skips need the real Indic Bengali model bundle, not counted as passes) |
++| OmniDesk `python -m pytest -q` | **28 passed** |
++| Python syntax (`py_compile app/*.py`) | **PASS** |
++
++Official docs checked while fixing: Gemini TTS speech generation (single-speaker `speech_config` array), Live API and ephemeral tokens (`gemini-live-1`, `gemini-4-live`, `bidiGenerateContentSetup`).
++
++## 6. NOT TESTED
++
++- Physical Vivo Y03t (or any device): install, permissions, real screen reading, gestures, chat matching, YouTube ad Skip, notification reply drafting, calls, photo edit picker.
++- Live calls to Google Gemini Live / Gemini TTS / ElevenLabs with the user's keys. The API-key fix was verified against documentation and request-shape unit tests only; no key was added or changed.
++- ElevenLabs call-time failure could not be reproduced without the user's account/key; its existing failover/error handling is unchanged.
++- Cloudflare Worker deployment and live relay (`wrangler deploy` was not run; existing secrets were not touched).
++- Voice-server deployment with real models; 17 model-dependent tests skipped.
++- Release APK runtime behaviour and obfuscated (R8) behaviour on a device.
++- iOS and Web/PWA are architecture documents only, not implementations.
++- Room database encryption remains an open gap (no untested SQLCipher migration was added).
++
++## 7. Security / secrets
++
++- No API key, Cloudflare token, Worker secret or keystore was added, printed, committed or changed.
++- Backup/document export paths still send keys only when the user explicitly enables "include keys".
++- The source archive excludes secrets (`.env`, `.dev.vars`, `keystore.properties`, `*.jks`, `*.keystore`), build output, caches, `.wrangler`, `node_modules`, `.gradle`, SDK/toolchain files and local-only files.
++
++## 8. Risks until real-phone testing
++
++The code builds and unit tests pass, but no real Android device was used. These risks stay open until Yasin tests on his phone:
++
++- **Wrong person gets a call or message (highest risk).** Screen reading and contact matching depend on the exact text shown by the phone UI. A duplicate contact name with two numbers, a renamed chat, or a changed app layout can still make AETHER pick the wrong target. The ambiguity gate rejects unclear name matches and outbound actions show an approval card, but these checks are not proven on a live phone. Approval can also be tapped too fast without reading. Background reply agents now only prepare a draft and never tap Send; a UI change could still place text in the wrong open chat. Do not use auto-send or call flows on important contacts until tested.
++- **Live voice may fall back on the old deployed Worker.** Without Worker deployment, only `gemini-live-1` is likely accepted by the old Worker. If its deployed `ALLOWED_MODELS` differs from the repo, or Gemini rejects that model, Live fails and the app falls back to Gemini TTS. The Gemini TTS request shape is fixed and unit-tested, but no live call was made. ElevenLabs key/quota failure can still produce "Voice Unavailable".
++- **Audio timing and routing are unverified.** Speakerphone, Bluetooth, echo, barge-in and response delay on the Vivo phone were not measured.
++- **YouTube ad Skip is unverified.** The code taps only a matching Skip label after re-checking the same button box. A YouTube layout change can make it miss the Skip button or tap another control with the same label; it was not tested on a live ad.
++- **Photo edit and file saving are unverified.** The picker, paid-image warning and saving a copy under Downloads/AETHER were not run on a device.
++- **Backup restore is unverified.** Restore now validates and rolls back on error, but a restore can still lose data if the device runs out of space or the app is killed at the wrong moment.
++- **Release/R8 and Android 13–15 permission dialogs are unverified.** The release APK was signed and inspected, not installed.
++- **Voice server model tests are incomplete.** 17 tests skipped because the Bengali model files are absent; the deployed server was not updated.
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/aether-backend/src/index.js ./aether-backend/src/index.js
+--- /mnt/data/aether-1.28-baseline/aether-backend/src/index.js	2027-01-01 04:08:05.299315901 +0000
++++ ./aether-backend/src/index.js	2027-01-01 03:59:35.220619317 +0000
+@@ -201,7 +201,10 @@
+     newSessionExpireTime: newSessionExpiresAt,
+     bidiGenerateContentSetup: {
+       model: `models/${model}`,
+-      generationConfig: { responseModalities: ["AUDIO"] }
++      generationConfig: { responseModalities: ["AUDIO"] },
++      // Opt-in client session resumption needs explicit permission in the token constraints.
++      // The app only sends sessionResumption in setup when the user enables that privacy option.
++      sessionResumption: {}
+     }
+   });
+ 
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/aether-backend/test/worker.test.js ./aether-backend/test/worker.test.js
+--- /mnt/data/aether-1.28-baseline/aether-backend/test/worker.test.js	2027-01-01 04:08:05.299603511 +0000
++++ ./aether-backend/test/worker.test.js	2027-01-01 04:01:59.423493585 +0000
+@@ -113,7 +113,8 @@
+     newSessionExpireTime: "2026-12-30T10:01:00.000Z",
+     bidiGenerateContentSetup: {
+       model: "models/gemini-live-1",
+-      generationConfig: { responseModalities: ["AUDIO"] }
++      generationConfig: { responseModalities: ["AUDIO"] },
++      sessionResumption: {}
+     }
+   });
+   assert.ok(!call.init.body.includes(APP_TOKEN));
+@@ -565,10 +566,13 @@
+   const t = relayDeps();
+   await handleRequest(wsReq("/v1/live/ws"), env(), t.deps);
+   t.server.emit("message", { data: JSON.stringify({ setup: { model: "models/gemini-live-1", generationConfig: { responseModalities: ["AUDIO"] } } }) });
+-  t.server.emit("message", { data: JSON.stringify({ setup: { model: "models/evil-model" } }) });
++  t.server.emit("message", { data: JSON.stringify({ setup: { model: "models/evil-model", sessionResumption: { handle: "resume-handle" } } }) });
+   assert.equal(t.upstream.sent.length, 2);
+-  assert.equal(JSON.parse(t.upstream.sent[0]).setup.model, "models/gemini-live-1");
+-  assert.equal(JSON.parse(t.upstream.sent[1]).setup.model, "models/gemini-live-1");
++  const firstSetup = JSON.parse(t.upstream.sent[0]).setup;
++  const secondSetup = JSON.parse(t.upstream.sent[1]).setup;
++  assert.equal(firstSetup.model, "models/gemini-live-1");
++  assert.equal(secondSetup.model, "models/gemini-live-1");
++  assert.equal(secondSetup.sessionResumption.handle, "resume-handle");
+ });
+ 
+ test("service status reports the first allowed model when the default is not in the allowlist", async () => {
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/build.gradle ./app/build.gradle
+--- /mnt/data/aether-1.28-baseline/app/build.gradle	2027-01-01 04:08:05.298459461 +0000
++++ ./app/build.gradle	2027-01-01 04:04:16.750618606 +0000
+@@ -24,8 +24,8 @@
+         applicationId 'com.yasin.assistant'
+         minSdk 26
+         targetSdk 35
+-        versionCode 57
+-        versionName '1.28.0'
++        versionCode 58
++        versionName '1.28.1'
+         // 1.23.0: ML Kit bundled models ship native libs; keep the two phone ABIs only (smaller APK).
+         ndk {
+             abiFilters 'armeabi-v7a', 'arm64-v8a'
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/AppViewModel.kt ./app/src/main/java/com/yasin/assistant/AppViewModel.kt
+--- /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/AppViewModel.kt	2027-01-01 04:08:05.248899746 +0000
++++ ./app/src/main/java/com/yasin/assistant/AppViewModel.kt	2027-01-01 03:59:35.235908688 +0000
+@@ -174,6 +174,13 @@
+         prefs.localTtsBackup = on
+         localTtsBackupOn = on
+     }
++    // Session resumption is privacy-sensitive and therefore OFF until the user opts in.
++    var liveSessionResumeOn: Boolean by mutableStateOf(false)
++
++    fun setLiveSessionResume(on: Boolean) {
++        prefs.liveSessionResume = on
++        liveSessionResumeOn = on
++    }
+ 
+     /** Phone voice: EMERGENCY fallback only, after ElevenLabs and Gemini both fail. Never silent. */
+     private suspend fun trySpeakLocal(item: SpeechItem, clean: String): Boolean {
+@@ -668,6 +675,7 @@
+         }
+         voiceLogText = VoiceLog.read(app)
+         try { localTtsBackupOn = prefs.localTtsBackup } catch (e: Exception) {}
++        try { liveSessionResumeOn = prefs.liveSessionResume } catch (e: Exception) {}
+         loadChat()
+         // 1.24.0: last agent activity (running entries from a dead process become Stopped).
+         try {
+@@ -4552,10 +4560,13 @@
+             }
+         }
+         if (backendReady) {
+-            eng.startWithRelay(prefs.aetherBackendUrl, prefs.aetherBackendToken, sys, voiceName, tools, cb)
++            eng.startWithRelay(
++                prefs.aetherBackendUrl, prefs.aetherBackendToken, sys, voiceName, tools, cb,
++                resumeSession = prefs.liveSessionResume
++            )
+             liveLog("live_engine", "START", 0, 0.0, "gemini_live_relay", "auth=backend_token backend=${com.yasin.assistant.voice.LiveTokenBroker.hostOf(prefs.aetherBackendUrl)} path=/v1/live/ws model=${com.yasin.assistant.voice.GeminiLiveProtocol.MODELS.first()} voice=$voiceName tools=${if (tools != null) tools.length() else 0}")
+         } else {
+-            eng.start(keys, sys, voiceName, tools, cb)
++            eng.start(keys, sys, voiceName, tools, cb, resumeSession = prefs.liveSessionResume)
+             liveLog("live_engine", "START", 0, 0.0, "gemini_live", "keys=${keys.size} model=${com.yasin.assistant.voice.GeminiLiveProtocol.MODELS.first()} voice=$voiceName tools=${if (tools != null) tools.length() else 0}")
+         }
+     }
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/data/Prefs.kt ./app/src/main/java/com/yasin/assistant/data/Prefs.kt
+--- /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/data/Prefs.kt	2027-01-01 04:08:05.251113045 +0000
++++ ./app/src/main/java/com/yasin/assistant/data/Prefs.kt	2027-01-01 03:59:35.220929312 +0000
+@@ -462,6 +462,14 @@
+         get() = sp.getString("aether_backend_token", "") ?: ""
+         set(v) { sp.edit().putString("aether_backend_token", v.trim()).commit() }
+ 
++    /**
++     * Gemini Live session continuity. OFF by default because enabling it allows Google to retain
++     * a resumable session cache containing text/audio prompts and model output.
++     */
++    var liveSessionResume: Boolean
++        get() = sp.getBoolean("live_session_resume", false)
++        set(v) { sp.edit().putBoolean("live_session_resume", v).apply() }
++
+     /** 1.17: approved local phone voice used only when both online voice engines fail. 1.20.1: OFF by default. */
+     var localTtsBackup: Boolean
+         get() = sp.getBoolean("local_tts_backup", com.yasin.assistant.util.VoicePolicy.LOCAL_BACKUP_DEFAULT)
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/ui/SettingsScreen.kt ./app/src/main/java/com/yasin/assistant/ui/SettingsScreen.kt
+--- /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/ui/SettingsScreen.kt	2027-01-01 04:08:05.272298869 +0000
++++ ./app/src/main/java/com/yasin/assistant/ui/SettingsScreen.kt	2027-01-01 04:07:12.853429603 +0000
+@@ -571,6 +571,24 @@
+                         "Off by default. When you turn it on and ElevenLabs Swati S and Gemini TTS both fail, AETHER tries the phone's own voice as an emergency backup. When it is off, AETHER shows the text reply and says Voice Unavailable."
+                     )
+                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
++                        Column(Modifier.weight(1f)) {
++                            Text(
++                                tr(lang, "Live Call session continuity", "লাইভ কলের সংযোগ ধরে রাখা"),
++                                style = MaterialTheme.typography.bodyMedium
++                            )
++                            Text(
++                                tr(lang, "Allow Gemini to resume a Live Call after a short network drop.", "নেটওয়ার্ক বিচ্ছিন্ন হলে Gemini-কে আগের Live Call আবার চালু করতে দিন।"),
++                                style = MaterialTheme.typography.bodySmall,
++                                color = MaterialTheme.colorScheme.onSurfaceVariant
++                            )
++                        }
++                        ASwitch(checked = vm.liveSessionResumeOn, onCheckedChange = { vm.setLiveSessionResume(it) })
++                    }
++                    BiHint(
++                        "ডিফল্টে বন্ধ। নতুন Live Call-এ সেটিংটি কার্যকর হয়। চালু করলে Google Live Call-এর টেক্সট/অডিও ইনপুট ও তৈরি উত্তর resume করার জন্য cache করতে পারে। এটি best-effort, seamless নয়: নেটওয়ার্ক বিচ্ছিন্নতার সময় হারানো audio frame AETHER আবার পাঠায় না, তাই কথার কিছু অংশ হারাতে পারে। সেটিং বদলালে চলমান কল শেষ করে নতুন কল শুরু করুন। বন্ধ থাকলে নতুন session শুরু হবে।",
++                        "Off by default. Applies to new Live Calls. When enabled, Google may cache Live Call text/audio prompts and model output so the session can resume after a disconnect. This is best-effort, not seamless: audio frames lost during the disconnect are not replayed, so part of a spoken turn may be missed. End and restart an active call after changing this setting. When off, AETHER starts a fresh session."
++                    )
++                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                         Text(
+                             tr(lang, "Voice diagnostics (10 tests + voice log)", "ভয়েস ডায়াগনস্টিক (১০ পরীক্ষা + ভয়েস লগ)"),
+                             style = MaterialTheme.typography.bodyMedium,
+@@ -1632,7 +1650,7 @@
+         Spacer(Modifier.height(6.dp))
+         Text(tr(lang, "What goes to your AI provider", "যা আপনার AI প্রোভাইডারে যায়"), style = MaterialTheme.typography.titleSmall)
+         Text(
+-            tr(lang, "Your messages, and photos, videos or screenshots you ask AETHER to look at, go to the AI provider you chose (for example OpenRouter, OpenAI or Anthropic) to get an answer. A voice key you save sends text to that voice service to make speech. Nothing else is uploaded, and there are no ads or analytics.", "আপনার মেসেজ, আর AETHER-কে দেখতে বলা ছবি, ভিডিও বা স্ক্রিনশট আপনার বেছে নেওয়া AI প্রোভাইডারে (যেমন OpenRouter, OpenAI বা Anthropic) উত্তর পাওয়ার জন্য যায়। ভয়েস কী সেভ করলে কথা বানানোর জন্য লেখা সেই ভয়েস সার্ভিসে যায়। এর বাইরে কিছু আপলোড হয় না, বিজ্ঞাপন বা অ্যানালিটিক্স নেই।"),
++            tr(lang, "Your messages, photos, videos or screenshots you ask AETHER to look at go to the selected AI provider. During Gemini Live Calls, microphone audio is streamed to Google. If the optional Cloudflare Worker WebSocket relay is configured, Live audio and protocol frames pass through that Worker; its source forwards frames without an app-defined persistent conversation database, but Cloudflare operational processing/logging may still apply. If Live Call session continuity is enabled, Google may retain a resumable cache of audio/text prompts and model output. A saved voice key sends reply text to that voice provider. There are no ads or analytics in this source tree.", "আপনার মেসেজ, আর AETHER-কে দেখতে বলা ছবি, ভিডিও বা স্ক্রিনশট বেছে নেওয়া AI প্রোভাইডারে যায়। Gemini Live Call-এ মাইক্রোফোনের অডিও Google-এ stream হয়। ঐচ্ছিক Cloudflare Worker WebSocket relay চালু থাকলে Live audio ও protocol frame ওই Worker দিয়ে যায়; Worker source frame forward করে, persistent conversation database-এ লেখে না, তবে Cloudflare-এর operational processing/logging হতে পারে। Live Call session continuity চালু করলে Google audio/text prompt ও তৈরি উত্তর cache করে রাখতে পারে। সেভ করা voice key থাকলে উত্তর তৈরির লেখা সেই voice provider-এ যায়। এই source tree-তে বিজ্ঞাপন বা analytics নেই।"),
+             style = MaterialTheme.typography.bodySmall,
+             color = MaterialTheme.colorScheme.onSurfaceVariant
+         )
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/voice/GeminiLiveClient.kt ./app/src/main/java/com/yasin/assistant/voice/GeminiLiveClient.kt
+--- /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/voice/GeminiLiveClient.kt	2027-01-01 04:08:05.256434460 +0000
++++ ./app/src/main/java/com/yasin/assistant/voice/GeminiLiveClient.kt	2027-01-01 04:06:03.929322841 +0000
+@@ -55,6 +55,7 @@
+         fun onOutputText(text: String)
+         fun onToolCall(id: String, name: String, argsJson: String)
+         fun onGoAway()
++        fun onSessionResumptionUpdate(handle: String, resumable: Boolean)
+         /** Real classified error code (VoiceErrors.*) and a short detail without secrets. */
+         fun onError(code: String, detail: String)
+         fun onClosed(closeCode: Int, reason: String)
+@@ -68,6 +69,10 @@
+     private val writeLock = Any()
+     private val random = SecureRandom()
+     @Volatile private var closed = false
++    // Do not send realtimeInput/clientContent/toolResponse until the server confirms setup.
++    // The microphone thread survives reconnects, so this gate prevents frames racing ahead of
++    // setupComplete on a newly-created socket.
++    @Volatile private var setupReady = false
+     @Volatile var model: String = ""
+         private set
+     @Volatile var closeCode: Int = 0
+@@ -77,7 +82,15 @@
+      * Synchronous handshake + setup send. Returns null when the WebSocket is open and setup was
+      * sent (the server still answers with setupComplete through [Listener]), or the real failure.
+      */
+-    fun connect(model: String, systemPrompt: String, voiceName: String, tools: org.json.JSONArray?, listener: Listener): ConnectFailure? {
++    fun connect(
++        model: String,
++        systemPrompt: String,
++        voiceName: String,
++        tools: org.json.JSONArray?,
++        listener: Listener,
++        sessionResumptionEnabled: Boolean = false,
++        resumptionHandle: String = ""
++    ): ConnectFailure? {
+         this.model = model
+         if (relay == null && key.isBlank()) return ConnectFailure(VoiceErrors.KEY_REJECTED, 0, "no key")
+         var s: java.net.Socket? = null
+@@ -131,7 +144,7 @@
+                 "Sec-WebSocket-Version: 13\r\n" +
+                 "Origin: $origin\r\n" +
+                 authLine +
+-                "User-Agent: AETHER/1.28\r\n\r\n"
++                "User-Agent: AETHER/1.28.1\r\n\r\n"
+             out.write(req.toByteArray(Charsets.US_ASCII))
+             out.flush()
+             val head = readHttpHead(inp)
+@@ -179,7 +192,9 @@
+                 model = model,
+                 systemInstruction = systemPrompt,
+                 voiceName = voiceName,
+-                toolDeclarations = GeminiLiveProtocol.functionDeclarations(tools)
++                toolDeclarations = GeminiLiveProtocol.functionDeclarations(tools),
++                sessionResumptionEnabled = sessionResumptionEnabled,
++                resumptionHandle = resumptionHandle
+             )
+             if (!sendTextInternal(setup)) {
+                 close()
+@@ -240,16 +255,19 @@
+ 
+     /** Send one microphone chunk (PCM16 16 kHz mono). */
+     fun sendAudio(pcm: ByteArray): Boolean {
+-        if (pcm.isEmpty() || pcm.size > MAX_AUDIO_INPUT_BYTES || closed) return false
++        if (pcm.isEmpty() || pcm.size > MAX_AUDIO_INPUT_BYTES || closed || !setupReady) return false
+         return sendTextInternal(GeminiLiveProtocol.audioMessage(pcm))
+     }
+ 
+-    fun sendAudioStreamEnd() { if (!closed) sendTextInternal(GeminiLiveProtocol.audioStreamEndMessage()) }
++    fun sendAudioStreamEnd() {
++        if (!closed && setupReady) sendTextInternal(GeminiLiveProtocol.audioStreamEndMessage())
++    }
+ 
+-    fun sendText(text: String): Boolean = if (closed) false else sendTextInternal(GeminiLiveProtocol.clientTextMessage(text))
++    fun sendText(text: String): Boolean =
++        if (closed || !setupReady) false else sendTextInternal(GeminiLiveProtocol.clientTextMessage(text))
+ 
+     fun sendToolResponse(calls: List<Triple<String, String, String>>): Boolean =
+-        if (closed) false else sendTextInternal(GeminiLiveProtocol.toolResponseMessage(calls))
++        if (closed || !setupReady) false else sendTextInternal(GeminiLiveProtocol.toolResponseMessage(calls))
+ 
+     /** Close the socket and stop the reader. Safe to call more than once. */
+     fun close(code: Int = 1000, reason: String = "bye") {
+@@ -263,6 +281,7 @@
+                 out.flush()
+             }
+         } catch (e: Exception) {}
++        setupReady = false
+         try { sock?.close() } catch (e: Exception) {}
+     }
+ 
+@@ -359,7 +378,10 @@
+     private fun handleMessage(text: String, listener: Listener) {
+         for (ev in GeminiLiveProtocol.parseServer(text)) {
+             when (ev.kind) {
+-                GeminiLiveProtocol.Kind.SETUP_COMPLETE -> listener.onSetupComplete()
++                GeminiLiveProtocol.Kind.SETUP_COMPLETE -> {
++                    setupReady = true
++                    listener.onSetupComplete()
++                }
+                 GeminiLiveProtocol.Kind.AUDIO -> ev.audio?.let { listener.onAudio(it, ev.sampleRate) }
+                 GeminiLiveProtocol.Kind.INTERRUPTED -> listener.onInterrupted()
+                 GeminiLiveProtocol.Kind.TURN_COMPLETE -> listener.onTurnComplete()
+@@ -367,6 +389,8 @@
+                 GeminiLiveProtocol.Kind.OUTPUT_TEXT -> listener.onOutputText(ev.text)
+                 GeminiLiveProtocol.Kind.TOOL_CALL -> listener.onToolCall(ev.callId, ev.callName, ev.callArgs)
+                 GeminiLiveProtocol.Kind.GO_AWAY -> listener.onGoAway()
++                GeminiLiveProtocol.Kind.SESSION_RESUMPTION_UPDATE ->
++                    listener.onSessionResumptionUpdate(ev.resumptionHandle, ev.resumable)
+                 GeminiLiveProtocol.Kind.ERROR -> {
+                     val c = VoiceErrors.classifyHttp("gemini_live", ev.code, ev.message)
+                     listener.onError(c.code.ifBlank { VoiceErrors.SERVER }, sanitizeDetail("${ev.status} HTTP ${ev.code} ${ev.message.take(200)}").take(240))
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/voice/GeminiLiveProtocol.kt ./app/src/main/java/com/yasin/assistant/voice/GeminiLiveProtocol.kt
+--- /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/voice/GeminiLiveProtocol.kt	2027-01-01 04:08:05.256867107 +0000
++++ ./app/src/main/java/com/yasin/assistant/voice/GeminiLiveProtocol.kt	2027-01-01 03:59:00.018411833 +0000
+@@ -51,7 +51,9 @@
+         voiceName: String = "Kore",
+         toolDeclarations: JSONArray? = null,
+         inputTranscription: Boolean = true,
+-        outputTranscription: Boolean = true
++        outputTranscription: Boolean = true,
++        sessionResumptionEnabled: Boolean = false,
++        resumptionHandle: String = ""
+     ): String {
+         val gen = JSONObject()
+             .put("responseModalities", JSONArray().put("AUDIO"))
+@@ -71,6 +73,13 @@
+         }
+         if (inputTranscription) setup.put("inputAudioTranscription", JSONObject())
+         if (outputTranscription) setup.put("outputAudioTranscription", JSONObject())
++        // Session resumption is opt-in because Gemini may retain a server-side cache of
++        // text/audio prompts and model output so a short disconnect can restore context.
++        if (sessionResumptionEnabled) {
++            val resume = JSONObject()
++            if (resumptionHandle.isNotBlank()) resume.put("handle", resumptionHandle)
++            setup.put("sessionResumption", resume)
++        }
+         return JSONObject().put("setup", setup).toString()
+     }
+ 
+@@ -120,7 +129,7 @@
+ 
+     enum class Kind {
+         SETUP_COMPLETE, AUDIO, INTERRUPTED, TURN_COMPLETE, INPUT_TEXT, OUTPUT_TEXT,
+-        TOOL_CALL, GO_AWAY, ERROR, UNKNOWN
++        TOOL_CALL, GO_AWAY, SESSION_RESUMPTION_UPDATE, ERROR, UNKNOWN
+     }
+ 
+     data class ServerEvent(
+@@ -133,7 +142,10 @@
+         val callArgs: String = "",
+         val code: Int = 0,
+         val message: String = "",
+-        val status: String = ""
++        val status: String = "",
++        val resumptionHandle: String = "",
++        val resumable: Boolean = false,
++        val lastConsumedClientMessageIndex: Long = 0L
+     )
+ 
+     /** Parse one server JSON message into zero or more events (audio may have several parts). */
+@@ -152,7 +164,22 @@
+             )
+             return out
+         }
+-        if (o.has("goAway")) out.add(ServerEvent(Kind.GO_AWAY, text = o.optJSONObject("goAway")?.toString().orEmpty()))
++        if (o.has("goAway") || o.has("go_away")) {
++            out.add(ServerEvent(Kind.GO_AWAY, text = (o.optJSONObject("goAway") ?: o.optJSONObject("go_away"))?.toString().orEmpty()))
++        }
++        (o.optJSONObject("sessionResumptionUpdate") ?: o.optJSONObject("session_resumption_update"))?.let { update ->
++            out.add(
++                ServerEvent(
++                    Kind.SESSION_RESUMPTION_UPDATE,
++                    resumptionHandle = update.optString("newHandle", update.optString("new_handle", "")),
++                    resumable = update.optBoolean("resumable", false),
++                    lastConsumedClientMessageIndex = update.optLong(
++                        "lastConsumedClientMessageIndex",
++                        update.optLong("last_consumed_client_message_index", 0L)
++                    )
++                )
++            )
++        }
+         o.optJSONObject("toolCall")?.let { tc ->
+             val calls = tc.optJSONArray("functionCalls") ?: JSONArray()
+             for (i in 0 until calls.length()) {
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/voice/LiveCallEngine.kt ./app/src/main/java/com/yasin/assistant/voice/LiveCallEngine.kt
+--- /mnt/data/aether-1.28-baseline/app/src/main/java/com/yasin/assistant/voice/LiveCallEngine.kt	2027-01-01 04:08:05.255651730 +0000
++++ ./app/src/main/java/com/yasin/assistant/voice/LiveCallEngine.kt	2027-01-01 04:09:30.872691331 +0000
+@@ -49,6 +49,9 @@
+     private val reconnecting = AtomicBoolean(false)
+     private val playbackEpoch = AtomicLong(0L)
+     private val playbackDrainId = AtomicLong(0L)
++    private val sessionHandleLock = Any()
++    @Volatile private var sessionResumptionEnabled = false
++    @Volatile private var sessionResumptionHandle = ""
+     @Volatile private var state = VoiceStateMachine.State()
+     @Volatile private var active = false
+     @Volatile private var intentionalClose = false
+@@ -90,11 +93,14 @@
+         systemPrompt: String,
+         voiceName: String,
+         tools: JSONArray?,
+-        cb: Callback
++        cb: Callback,
++        resumeSession: Boolean = false
+     ) {
+         if (active) return
+         active = true
+         intentionalClose = false
++        sessionResumptionEnabled = resumeSession
++        synchronized(sessionHandleLock) { sessionResumptionHandle = "" }
+         inputBuf.setLength(0)
+         outputBuf.setLength(0)
+         currentPrompt = systemPrompt
+@@ -122,11 +128,14 @@
+         systemPrompt: String,
+         voiceName: String,
+         tools: JSONArray?,
+-        cb: Callback
++        cb: Callback,
++        resumeSession: Boolean = false
+     ) {
+         if (active) return
+         active = true
+         intentionalClose = false
++        sessionResumptionEnabled = resumeSession
++        synchronized(sessionHandleLock) { sessionResumptionHandle = "" }
+         inputBuf.setLength(0)
+         outputBuf.setLength(0)
+         currentPrompt = systemPrompt
+@@ -157,11 +166,14 @@
+         systemPrompt: String,
+         voiceName: String,
+         tools: JSONArray?,
+-        cb: Callback
++        cb: Callback,
++        resumeSession: Boolean = false
+     ) {
+         if (active) return
+         active = true
+         intentionalClose = false
++        sessionResumptionEnabled = resumeSession
++        synchronized(sessionHandleLock) { sessionResumptionHandle = "" }
+         inputBuf.setLength(0)
+         outputBuf.setLength(0)
+         currentPrompt = systemPrompt
+@@ -323,7 +335,8 @@
+         model: String,
+         cb: Callback,
+         ephemeral: Boolean = false,
+-        relay: GeminiLiveClient.Relay? = null
++        relay: GeminiLiveClient.Relay? = null,
++        resumeHandle: String = ""
+     ): String? {
+         connOk = false
+         connErrorCode = ""
+@@ -425,8 +438,31 @@
+             }
+             override fun onGoAway() {
+                 if (currentClient !== me || !active) return
+-                log(cb, "live_goaway", "GOAWAY", "server asked to reconnect; reconnecting with backoff")
+-                // The server closes the socket after goAway; onClosed handles the reconnect.
++                log(cb, "live_goaway", "GOAWAY", "server asked to reconnect; attempting session resume now")
++                // GoAway is an advance warning, so start the replacement connection now instead
++                // of waiting for the upstream to close the old WebSocket.
++                if (reconnecting.compareAndSet(false, true)) {
++                    Thread({
++                        try {
++                            try { me.close(1000, "server_goaway") } catch (e: Exception) {}
++                            reconnectLoop(1000, "server_goaway", cb)
++                        } finally {
++                            reconnecting.set(false)
++                        }
++                    }, "aether-live-goaway-resume").apply { isDaemon = true; start() }
++                }
++            }
++            override fun onSessionResumptionUpdate(handle: String, resumable: Boolean) {
++                if (currentClient !== me || !active || !sessionResumptionEnabled) return
++                synchronized(sessionHandleLock) {
++                    sessionResumptionHandle = if (resumable && handle.isNotBlank()) handle else ""
++                }
++                log(
++                    cb,
++                    "live_session_resume",
++                    if (resumable && handle.isNotBlank()) "HANDLE_UPDATED" else "NOT_RESUMABLE",
++                    "server session checkpoint updated"
++                )
+             }
+             override fun onError(code: String, detail: String) {
+                 if (currentClient !== me) return
+@@ -454,7 +490,15 @@
+                 }
+             }
+         }
+-        val fail = me.connect(model, currentPrompt, currentVoice, currentTools, listener)
++        val fail = me.connect(
++            model,
++            currentPrompt,
++            currentVoice,
++            currentTools,
++            listener,
++            sessionResumptionEnabled = sessionResumptionEnabled,
++            resumptionHandle = resumeHandle
++        )
+         if (fail != null) {
+             connErrorCode = fail.code
+             connErrorDetail = fail.detail
+@@ -499,6 +543,52 @@
+         }
+     }
+ 
++    /**
++     * Reconnect with the latest provider checkpoint. If the handle expired or was rejected,
++     * discard it and immediately start a fresh Live context rather than retrying a dead handle.
++     */
++    private fun connectUsingLatestSessionHandle(cb: Callback): String? {
++        val handle = if (sessionResumptionEnabled) synchronized(sessionHandleLock) { sessionResumptionHandle } else ""
++        fun connect(resumeHandle: String): String? {
++            if (relayMode) {
++                val relay = buildRelay(currentModel) ?: return "bad_request"
++                return connectAttempt("", "relay", currentModel, cb, relay = relay, resumeHandle = resumeHandle)
++            }
++            if (brokerMode) {
++                // Each reconnect needs a fresh one-use ephemeral token. The Worker must authorize
++                // sessionResumption in the token constraints for handle-based recovery to work.
++                val reply = try { brokerFetcher?.fetch(currentModel) } catch (e: Exception) { null }
++                if (reply == null || !reply.ok) {
++                    val code = reply?.error?.ifBlank { "backend_error" } ?: "backend_error"
++                    log(cb, "live_token", code, "reconnect token request failed")
++                    return code
++                }
++                return connectAttempt(
++                    reply.token, "eph", reply.model.ifBlank { currentModel }, cb,
++                    ephemeral = true, resumeHandle = resumeHandle
++                )
++            }
++            return connectAttempt(currentKey, currentTail, currentModel, cb, resumeHandle = resumeHandle)
++        }
++
++        val first = connect(handle)
++        if (first == null || handle.isBlank() || !sessionResumptionEnabled || !active) return first
++
++        // Do not burn a second session/token for unrelated failures such as 429, network loss,
++        // authentication failure or a bad model. Only a provider response that explicitly
++        // identifies the resume/session handle as invalid justifies a fresh-session retry.
++        val failureDetail = connErrorDetail.lowercase()
++        val isResumeHandleRejection = first == "bad_request" &&
++            (failureDetail.contains("session") || failureDetail.contains("resumption") || failureDetail.contains("handle"))
++        if (!isResumeHandleRejection) return first
++
++        synchronized(sessionHandleLock) {
++            if (sessionResumptionHandle == handle) sessionResumptionHandle = ""
++        }
++        log(cb, "live_session_resume", "HANDLE_REJECTED", "discarding stale checkpoint; starting a fresh session")
++        return connect("")
++    }
++
+     private fun reconnectLoop(closeCode: Int, reason: String, cb: Callback) {
+         var lastErr = VoiceErrors.fromWsClose(closeCode, reason)
+         for (attempt in 1..VoiceStateMachine.MAX_RECONNECT) {
+@@ -513,24 +603,11 @@
+             if (!active) return
+             if (!brokerMode && DeadPathCache.isDead("gemini_live", currentTail, currentModel)) break
+             val err: String?
+-            if (relayMode) {
+-                // Relay reconnect uses the same backend URL and app token; the Worker holds the key.
+-                val relay = buildRelay(currentModel)
+-                if (relay == null) break
+-                err = connectAttempt("", "relay", currentModel, cb, relay = relay)
+-            } else if (brokerMode) {
+-                // Each reconnect needs a fresh ephemeral token (old token was single-use).
+-                val reply = try { brokerFetcher?.fetch(currentModel) } catch (e: Exception) { null }
+-                if (reply == null || !reply.ok) {
+-                    val code = reply?.error?.ifBlank { "backend_error" } ?: "backend_error"
+-                    lastErr = code
+-                    log(cb, "live_token", code, "reconnect token request failed")
+-                    if (code == "unauthorized" || code == "backend_not_configured" || code == "bad_request") break
+-                    continue
+-                }
+-                err = connectAttempt(reply.token, "eph", reply.model.ifBlank { currentModel }, cb, ephemeral = true)
+-            } else {
+-                err = connectAttempt(currentKey, currentTail, currentModel, cb)
++            err = connectUsingLatestSessionHandle(cb)
++            if (err == "backend_not_configured" || err == "unauthorized" || err == "bad_request") break
++            if (err == "backend_error" || err == "rate_limited") {
++                lastErr = err
++                continue
+             }
+             if (err == null) {
+                 setState(VoiceStateMachine.Event.Reconnected, cb)
+@@ -551,6 +628,7 @@
+         if (!active) return
+         active = false
+         intentionalClose = true
++        synchronized(sessionHandleLock) { sessionResumptionHandle = "" }
+         stopAudio()
+         try { currentClient?.close(1000, "fallback") } catch (e: Exception) {}
+         currentClient = null
+@@ -727,6 +805,8 @@
+     fun stop(cb: Callback? = null) {
+         active = false
+         intentionalClose = true
++        synchronized(sessionHandleLock) { sessionResumptionHandle = "" }
++        sessionResumptionEnabled = false
+         brokerMode = false
+         brokerFetcher = null
+         relayMode = false
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/brain/MultiBrainTest.kt ./app/src/test/java/com/yasin/assistant/brain/MultiBrainTest.kt
+--- /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/brain/MultiBrainTest.kt	2027-01-01 04:08:05.289876459 +0000
++++ ./app/src/test/java/com/yasin/assistant/brain/MultiBrainTest.kt	2027-01-01 04:04:16.751203100 +0000
+@@ -672,7 +672,7 @@
+         val gradle = File(root, "app/build.gradle").readText()
+         val vc = Regex("versionCode\\s+(\\d+)").find(gradle)!!.groupValues[1].toInt()
+         assertTrue(vc >= 51)
+-        assertTrue(gradle.contains("versionName '1.22.0'") || gradle.contains("versionName '1.23.0'") || gradle.contains("versionName '1.24.0'") || gradle.contains("versionName '1.25.0'") || gradle.contains("versionName '1.26.0'") || gradle.contains("versionName '1.27.0'") || gradle.contains("versionName '1.28.0'"))
++        assertTrue(gradle.contains("versionName '1.22.0'") || gradle.contains("versionName '1.23.0'") || gradle.contains("versionName '1.24.0'") || gradle.contains("versionName '1.25.0'") || gradle.contains("versionName '1.26.0'") || gradle.contains("versionName '1.27.0'") || gradle.contains("versionName '1.28.0'") || gradle.contains("versionName '1.28.1'"))
+ 
+         // New engine files exist.
+         for (f in listOf(
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/net/Voice1230Test.kt ./app/src/test/java/com/yasin/assistant/net/Voice1230Test.kt
+--- /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/net/Voice1230Test.kt	2027-01-01 04:08:05.288629224 +0000
++++ ./app/src/test/java/com/yasin/assistant/net/Voice1230Test.kt	2027-01-01 04:04:16.751393305 +0000
+@@ -260,7 +260,7 @@
+         val gradle = File(root, "app/build.gradle").readText()
+         val vc1230 = Regex("versionCode\\s+(\\d+)").find(gradle)!!.groupValues[1].toInt()
+         assertTrue(vc1230 >= 52)
+-        assertTrue(gradle.contains("versionName '1.23.0'") || gradle.contains("versionName '1.24.0'") || gradle.contains("versionName '1.25.0'") || gradle.contains("versionName '1.26.0'") || gradle.contains("versionName '1.27.0'") || gradle.contains("versionName '1.28.0'"))
++        assertTrue(gradle.contains("versionName '1.23.0'") || gradle.contains("versionName '1.24.0'") || gradle.contains("versionName '1.25.0'") || gradle.contains("versionName '1.26.0'") || gradle.contains("versionName '1.27.0'") || gradle.contains("versionName '1.28.0'") || gradle.contains("versionName '1.28.1'"))
+         assertTrue(gradle.contains("com.google.mlkit:text-recognition"))
+         assertTrue(gradle.contains("applicationId 'com.yasin.assistant'"))
+ 
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/util/Aether1206Test.kt ./app/src/test/java/com/yasin/assistant/util/Aether1206Test.kt
+--- /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/util/Aether1206Test.kt	2027-01-01 04:08:05.291616831 +0000
++++ ./app/src/test/java/com/yasin/assistant/util/Aether1206Test.kt	2027-01-01 04:04:16.753202041 +0000
+@@ -242,6 +242,6 @@
+         val vc = Regex("versionCode\\s+(\\d+)").find(text)!!.groupValues[1].toInt()
+         val vn = Regex("versionName\\s+'([^']+)'").find(text)!!.groupValues[1]
+         assertTrue(vc >= 47)
+-        assertTrue(vn == "1.20.7" || vn == "1.20.8" || vn == "1.20.9" || vn == "1.21.0" || vn == "1.22.0" || vn == "1.23.0" || vn == "1.24.0" || vn == "1.25.0" || vn == "1.26.0" || vn == "1.27.0" || vn == "1.28.0")
++        assertTrue(vn == "1.20.7" || vn == "1.20.8" || vn == "1.20.9" || vn == "1.21.0" || vn == "1.22.0" || vn == "1.23.0" || vn == "1.24.0" || vn == "1.25.0" || vn == "1.26.0" || vn == "1.27.0" || vn == "1.28.0" || vn == "1.28.1")
+     }
+ }
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/util/Aether1270Test.kt ./app/src/test/java/com/yasin/assistant/util/Aether1270Test.kt
+--- /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/util/Aether1270Test.kt	2027-01-01 04:08:05.291372035 +0000
++++ ./app/src/test/java/com/yasin/assistant/util/Aether1270Test.kt	2027-01-01 04:01:19.360697993 +0000
+@@ -189,11 +189,12 @@
+     fun appUsesBrokerOnlyWhenConfiguredAndKeepsOldFallbackOrder() {
+         val vm = src("app/src/main/java/com/yasin/assistant/AppViewModel.kt")
+         assertTrue(vm.contains("LiveTokenBroker.validateConfig("))
+-        assertTrue(vm.contains("eng.startWithRelay(prefs.aetherBackendUrl, prefs.aetherBackendToken, sys, voiceName, tools, cb)"))
++        assertTrue(vm.contains("eng.startWithRelay("))
++        assertTrue(vm.contains("resumeSession = prefs.liveSessionResume"))
+         assertTrue(vm.contains("gemini_live_relay"))
+         assertTrue(vm.contains("path=/v1/live/ws"))
+         // Without the backend the old raw-key path is untouched.
+-        assertTrue(vm.contains("eng.start(keys, sys, voiceName, tools, cb)"))
++        assertTrue(vm.contains("eng.start(keys, sys, voiceName, tools, cb, resumeSession = prefs.liveSessionResume)"))
+         // Fallback order preserved: Gemini streaming TTS first in live calls, then ElevenLabs,
+         // phone TTS only when its Settings switch is on.
+         assertTrue(vm.contains("if (liveCall || preferGemini) com.yasin.assistant.voice.VoiceProviderManager.GEMINI"))
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/util/Aether1281Test.kt ./app/src/test/java/com/yasin/assistant/util/Aether1281Test.kt
+--- /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/util/Aether1281Test.kt	1970-01-01 00:00:00.000000000 +0000
++++ ./app/src/test/java/com/yasin/assistant/util/Aether1281Test.kt	2027-01-01 04:09:30.873432369 +0000
+@@ -0,0 +1,92 @@
++package com.yasin.assistant.util
++
++import com.yasin.assistant.voice.GeminiLiveProtocol
++import org.json.JSONObject
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import java.io.File
++
++/** 1.28.1: opt-in Gemini Live session resumption contract. */
++class Aether1281Test {
++    private fun src(path: String): String {
++        val candidates = listOf(File(path), File("../$path"))
++        return candidates.firstOrNull { it.exists() }?.readText(Charsets.UTF_8) ?: ""
++    }
++
++    @Test fun setupOmitsSessionResumptionByDefault() {
++        val root = JSONObject(GeminiLiveProtocol.setupMessage("gemini-live-1", "system"))
++            .getJSONObject("setup")
++        assertFalse(root.has("sessionResumption"))
++    }
++
++    @Test fun setupEnablesNewSessionResumptionOnlyWhenRequested() {
++        val root = JSONObject(
++            GeminiLiveProtocol.setupMessage(
++                model = "gemini-live-1",
++                systemInstruction = "system",
++                sessionResumptionEnabled = true
++            )
++        ).getJSONObject("setup")
++        assertTrue(root.has("sessionResumption"))
++        assertEquals(0, root.getJSONObject("sessionResumption").length())
++    }
++
++    @Test fun setupSendsOnlyTheLatestOpaqueResumeHandle() {
++        val handle = "opaque-provider-handle-123"
++        val root = JSONObject(
++            GeminiLiveProtocol.setupMessage(
++                model = "gemini-live-1",
++                systemInstruction = "system",
++                sessionResumptionEnabled = true,
++                resumptionHandle = handle
++            )
++        ).getJSONObject("setup")
++        assertEquals(handle, root.getJSONObject("sessionResumption").getString("handle"))
++    }
++
++    @Test fun parsesCamelCaseSessionCheckpointAndGoAway() {
++        val events = GeminiLiveProtocol.parseServer(
++            """{"goAway":{"timeLeft":"10s"},"sessionResumptionUpdate":{"newHandle":"h-1","resumable":true,"lastConsumedClientMessageIndex":12}}"""
++        )
++        assertTrue(events.any { it.kind == GeminiLiveProtocol.Kind.GO_AWAY })
++        val checkpoint = events.single { it.kind == GeminiLiveProtocol.Kind.SESSION_RESUMPTION_UPDATE }
++        assertEquals("h-1", checkpoint.resumptionHandle)
++        assertTrue(checkpoint.resumable)
++        assertEquals(12L, checkpoint.lastConsumedClientMessageIndex)
++    }
++
++    @Test fun parsesSnakeCaseSessionCheckpoint() {
++        val events = GeminiLiveProtocol.parseServer(
++            """{"session_resumption_update":{"new_handle":"h-2","resumable":true,"last_consumed_client_message_index":7}}"""
++        )
++        val checkpoint = events.single { it.kind == GeminiLiveProtocol.Kind.SESSION_RESUMPTION_UPDATE }
++        assertEquals("h-2", checkpoint.resumptionHandle)
++        assertTrue(checkpoint.resumable)
++        assertEquals(7L, checkpoint.lastConsumedClientMessageIndex)
++    }
++
++    @Test fun privacyAndRecoveryWiringArePresentAndDefaultOff() {
++        val prefs = src("app/src/main/java/com/yasin/assistant/data/Prefs.kt")
++        val engine = src("app/src/main/java/com/yasin/assistant/voice/LiveCallEngine.kt")
++        val client = src("app/src/main/java/com/yasin/assistant/voice/GeminiLiveClient.kt")
++        val worker = src("aether-backend/src/index.js")
++        val settings = src("app/src/main/java/com/yasin/assistant/ui/SettingsScreen.kt")
++        val privacy = src("PRIVACY.md")
++
++        assertTrue(prefs.contains("getBoolean(\"live_session_resume\", false)"))
++        assertTrue(engine.contains("connectUsingLatestSessionHandle"))
++        assertTrue(engine.contains("isResumeHandleRejection"))
++        assertTrue(engine.contains("failureDetail.contains(\"resumption\")"))
++        assertTrue(engine.contains("discarding stale checkpoint; starting a fresh session"))
++        assertTrue(client.contains("onSessionResumptionUpdate"))
++        assertTrue(client.contains("private var setupReady = false"))
++        assertTrue(client.contains("closed || !setupReady"))
++        assertTrue(client.contains("setupReady = true"))
++        assertTrue(worker.contains("sessionResumption: {}"))
++        assertTrue(settings.contains("Live Call session continuity"))
++        assertTrue(privacy.contains("Live Call session continuity"))
++        assertTrue(privacy.contains("মাইক্রোফোনের অডিও লাইভ প্রসেসিংয়ের জন্য Google-এ"))
++    }
++}
+diff -ruN '--exclude=.pytest_cache' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.gradle' '--exclude=build' '--exclude=node_modules' '--exclude=.idea' /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/util/Call1240Test.kt ./app/src/test/java/com/yasin/assistant/util/Call1240Test.kt
+--- /mnt/data/aether-1.28-baseline/app/src/test/java/com/yasin/assistant/util/Call1240Test.kt	2027-01-01 04:08:05.293184154 +0000
++++ ./app/src/test/java/com/yasin/assistant/util/Call1240Test.kt	2027-01-01 04:04:16.753394839 +0000
+@@ -157,7 +157,7 @@
+         val vc = Regex("versionCode\\s+(\\d+)").find(gradle)!!.groupValues[1].toInt()
+         val vn = Regex("versionName\\s+'([^']+)'").find(gradle)!!.groupValues[1]
+         assertTrue(vc >= 53)
+-        assertTrue(vn == "1.24.0" || vn == "1.25.0" || vn == "1.26.0" || vn == "1.27.0" || vn == "1.28.0")
++        assertTrue(vn == "1.24.0" || vn == "1.25.0" || vn == "1.26.0" || vn == "1.27.0" || vn == "1.28.0" || vn == "1.28.1")
+ 
+         for (f in listOf(
+             "util/CallFlow.kt", "ui/CallVisual.kt", "orchestrator/AgentCore.kt",
